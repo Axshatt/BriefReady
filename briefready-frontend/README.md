@@ -1,6 +1,6 @@
 # BriefReady frontend
 
-An original dark, lavender-accented requirements workspace built with React, Vite, TypeScript, Zustand, Lucide, and React Flow.
+A graphite-colored requirements workspace built with React, Vite, TypeScript, Zustand, Lucide, and React Flow. The landing page, Login, Signup, Compile, Graph, and Resolve layouts are adapted from the supplied Google Stitch export. Each workspace mode is connected to the real FastAPI service.
 
 ## Local development
 
@@ -22,4 +22,4 @@ Access and refresh tokens live in memory. Refreshing the page requires a new sig
 
 ## Design generation
 
-The frontend is manually implemented. Google Stitch can be connected to a local MCP-compatible coding client using its documented configuration and a privately supplied Stitch API key; that key belongs in local tool configuration, not in the web application's environment or source. No Stitch credentials or generated assets are bundled here.
+The supplied Stitch ZIP contains six designs and a shared design system. The React implementation retains the graphite palette, pill-shaped inputs, centered auth card, mode-specific split panes, and Instrument Sans / Commissioner / Source Code Pro typography. Fonts are bundled locally via Fontsource rather than loaded from a CDN. Email/password forms use the existing custom authentication API. GitHub/Google OAuth and password reset are omitted because the backend does not currently implement them. The landing page labels the illustrative compiler preview as sample data and omits unsupported pricing and adoption claims. Compile, Graph, and Resolve use the real compiler, dependency graph, and server-side correction verification rather than the exported sample scripts.

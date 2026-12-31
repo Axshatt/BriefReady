@@ -24,6 +24,8 @@ import {
   Code2,
   Command,
   FileText,
+  Eye,
+  EyeOff,
   GitBranch,
   History,
   Info,
@@ -52,6 +54,7 @@ import {
   type Edge,
 } from "@xyflow/react";
 import { api, bindSession, updateSession } from "./api";
+import { Landing } from "./Landing";
 import { useWorkspace } from "./store";
 import { dateLabel, EXAMPLE_BRIEF, EXAMPLE_TITLE, pretty } from "./constants";
 import type {
@@ -105,15 +108,9 @@ const IconFor = ({
   );
 function Logo() {
   return (
-    <div className="brand">
-      <div className="brand-mark">
-        <Braces size={23} strokeWidth={2.4} />
-        <span />
-      </div>
-      <div>
-        Brief<span>Ready</span>
-        <small>REQUIREMENTS WORKSPACE</small>
-      </div>
+    <div className="brand" aria-label="BriefReady">
+      <Braces size={24} strokeWidth={2.4} aria-hidden="true" />
+      <span>BriefReady</span>
     </div>
   );
 }
@@ -230,8 +227,14 @@ function AuthScreen({
   onRetry,
   onDev,
   onAuth,
+  signup,
+  onSwitch,
+  onBack,
 }: {
   loading: boolean;
+  signup: boolean;
+  onSwitch: (signup: boolean) => void;
+  onBack: () => void;
   healthError: string;
   onRetry: () => void;
   onDev: () => void;
@@ -243,11 +246,11 @@ function AuthScreen({
   ) => Promise<void>;
 }) {
   const health = useWorkspace((s) => s.health);
-  const [signup, setSignup] = useState(false),
-    [email, setEmail] = useState(""),
+  const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [name, setName] = useState(""),
     [busy, setBusy] = useState(false),
+    [showPassword, setShowPassword] = useState(false),
     [error, setError] = useState("");
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -264,158 +267,167 @@ function AuthScreen({
     }
   };
   return (
-    <div className="auth-page">
-      <div className="auth-story">
-        <Logo />
-        <div className="auth-copy">
-          <Badge tone="lavender">
-            <Zap size={12} /> Build with confidence
-          </Badge>
-          <h1>
-            Clarity before
-            <br />
-            the first <em>commit.</em>
+    <main className="auth-page">
+      <button
+        type="button"
+        className="auth-brand"
+        aria-label="BriefReady home"
+        onClick={onBack}
+      >
+        <Braces size={20} strokeWidth={2.5} aria-hidden="true" />
+        <span>BriefReady</span>
+      </button>
+      <section className="auth-card" aria-labelledby="auth-heading">
+        <header className="auth-header">
+          <span className="auth-eyebrow">
+            {signup ? "CREATE ACCOUNT" : "SIGN IN"}
+          </span>
+          <h1 id="auth-heading">
+            {signup ? "Start compiling" : "Welcome back"}
           </h1>
           <p>
-            Turn messy project briefs into a structured, traceable plan. Catch
-            contradictions, map dependencies, and resolve decisions before
-            development begins.
-          </p>
-          <div className="auth-preview">
-            {modes.map(({ label, icon: Icon, description }) => (
-              <div key={label}>
-                <span className="mode-icon">
-                  <Icon size={19} />
-                </span>
-                <div>
-                  <b>{label}</b>
-                  <small>{description}</small>
-                </div>
-                <ChevronRight size={17} />
-              </div>
-            ))}
-          </div>
-        </div>
-        <span className="auth-foot">
-          BriefReady <span>•</span> Built for clearer requirements.
-        </span>
-      </div>
-      <div className="auth-main">
-        <div className="auth-card">
-          <span className="auth-mobile">
-            <Logo />
-          </span>
-          <h2>{signup ? "Create your workspace" : "Welcome back"}</h2>
-          <p>
             {signup
-              ? "Start organizing your project requirements."
-              : "Sign in to continue to your projects."}
+              ? "Create a workspace to lint project briefs before development begins."
+              : "Access your specifications, dependency graphs, and open issues."}
           </p>
-          {healthError && (
-            <div className="callout error">
-              <CircleAlert size={16} />
-              <div>
-                {healthError}
-                <button className="text-button" onClick={onRetry}>
-                  Retry connection
-                </button>
-              </div>
+        </header>
+        {healthError && (
+          <div className="callout error" role="alert">
+            <CircleAlert size={16} />
+            <div>
+              {healthError}
+              <button type="button" className="text-button" onClick={onRetry}>
+                Retry connection
+              </button>
             </div>
-          )}
-          {health && !health.auth_configured && (
-            <div className="callout warning">
-              <TriangleAlert size={16} />
-              <div>
-                Authentication is not configured on the backend.{" "}
-                {health.auth_mode === "dev"
-                  ? "You can use the local demo below."
-                  : "Configure Supabase and a JWT secret to sign in."}
-              </div>
+          </div>
+        )}
+        {health && !health.auth_configured && (
+          <div className="callout warning" role="status">
+            <TriangleAlert size={16} />
+            <div>
+              Authentication is not configured on the backend.{" "}
+              {health.auth_mode === "dev"
+                ? "Use the local workspace below."
+                : "Configure Supabase and a JWT secret to sign in."}
             </div>
-          )}
-          <form onSubmit={submit}>
-            {signup && (
-              <label>
-                Name
-                <input
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  required
-                  maxLength={100}
-                  placeholder="Akshat Singh"
-                />
-              </label>
-            )}
-            <label>
-              Email address
+          </div>
+        )}
+        <form onSubmit={submit}>
+          {signup && (
+            <label htmlFor="auth-name">
+              Full name
               <input
-                type="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                id="auth-name"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 required
-                placeholder="you@example.com"
+                maxLength={100}
+                placeholder="Your name"
+                disabled={busy}
               />
             </label>
-            <label>
-              Password
+          )}
+          <label htmlFor="auth-email">
+            Work email
+            <input
+              id="auth-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              placeholder="dev@company.com"
+              disabled={busy}
+            />
+          </label>
+          <div className="auth-password-field">
+            <label htmlFor="auth-password">Password</label>
+            <div className="password-input">
               <input
-                type="password"
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
                 autoComplete={signup ? "new-password" : "current-password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={signup ? 12 : 1}
-                placeholder="Enter your password"
+                placeholder={
+                  signup ? "At least 12 characters" : "Enter password"
+                }
+                disabled={busy}
+                aria-describedby={signup ? "password-hint" : undefined}
               />
-            </label>
-            {error && (
-              <div className="callout error">
-                <CircleAlert size={16} />
-                {error}
-              </div>
-            )}
-            <button
-              className="primary full"
-              disabled={busy || loading || !health?.auth_configured}
-            >
-              {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
-              <ArrowRight size={16} />
-            </button>
-          </form>
-          <p className="auth-toggle">
-            {signup ? "Already have an account?" : "New to BriefReady?"}{" "}
-            <button
-              className="text-button"
-              onClick={() => {
-                setSignup(!signup);
-                setError("");
-              }}
-            >
-              {signup ? "Sign in" : "Create an account"}
-            </button>
-          </p>
-          {health?.auth_mode === "dev" && (
-            <>
-              <div className="or">
-                <span />
-                Local development
-                <span />
-              </div>
-              <button className="secondary full" onClick={onDev}>
-                <Terminal size={17} /> Continue to local workspace{" "}
-                <ArrowRight size={15} />
+              <button
+                type="button"
+                className="password-toggle"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                onClick={() => setShowPassword((value) => !value)}
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
-              <small className="auth-note">
-                Shared local demo namespace. Not for production.
+            </div>
+            {signup && (
+              <small id="password-hint" className="auth-password-hint">
+                At least 12 characters; at most 72 UTF-8 bytes.
               </small>
-            </>
+            )}
+          </div>
+          {error && (
+            <div className="callout error" role="alert">
+              <CircleAlert size={16} />
+              {error}
+            </div>
           )}
-          {loading && <p className="auth-note">Connecting to FastAPI…</p>}
-        </div>
-      </div>
-    </div>
+          <button
+            type="submit"
+            className="primary full"
+            disabled={busy || loading || !health?.auth_configured}
+          >
+            {busy
+              ? "Please wait…"
+              : signup
+                ? "Create workspace account"
+                : "Sign in to workspace"}
+          </button>
+        </form>
+        <footer className="auth-toggle">
+          <span>
+            {signup ? "Already have an account?" : "New to BriefReady?"}
+          </span>
+          <button
+            type="button"
+            className="text-button"
+            disabled={busy}
+            onClick={() => {
+              onSwitch(!signup);
+              setError("");
+              setShowPassword(false);
+            }}
+          >
+            {signup ? "Sign in" : "Create an account"}
+          </button>
+        </footer>
+        {health?.auth_mode === "dev" && (
+          <div className="auth-local">
+            <button type="button" className="secondary full" onClick={onDev}>
+              <Terminal size={15} /> Continue to local workspace{" "}
+              <ArrowRight size={15} />
+            </button>
+            <small className="auth-note">
+              Shared local demo namespace. Not for production.
+            </small>
+          </div>
+        )}
+        {loading && (
+          <p className="auth-note" role="status">
+            Connecting to FastAPI…
+          </p>
+        )}
+      </section>
+    </main>
   );
 }
 function DownloadButton({
@@ -456,24 +468,59 @@ function SourceEditor({
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
   const lines = useRef<HTMLDivElement>(null);
+  const overlay = useRef<HTMLDivElement>(null);
+  const report = useWorkspace((state) => state.report);
+  const markedLines = new Map<number, CompileDiagnostic>();
+  const lineTotal = draft.split("\n").length;
+  const priority = (severity: Severity) =>
+    severity === "error" ? 2 : severity === "warning" ? 1 : 0;
+  if (!dirty && report)
+    for (const d of report.diagnostics)
+      for (const evidence of d.evidence)
+        for (
+          let line = evidence.start_line;
+          line <= evidence.end_line;
+          line++
+        ) {
+          const previous = markedLines.get(line);
+          if (!previous || priority(d.severity) > priority(previous.severity))
+            markedLines.set(line, d);
+        }
+  const renderedLines = draft.split("\n");
+  const syncScroll = () => {
+    if (input.current) {
+      if (lines.current) lines.current.scrollTop = input.current.scrollTop;
+      if (overlay.current) {
+        overlay.current.scrollTop = input.current.scrollTop;
+        overlay.current.scrollLeft = input.current.scrollLeft;
+      }
+    }
+  };
   useEffect(() => {
     if (!span || draft !== source || !input.current) return;
     const top = Array.from(source).slice(0, span.start_offset).join("").length;
     const end = Array.from(source).slice(0, span.end_offset).join("").length;
     input.current.focus();
     input.current.setSelectionRange(top, end);
-    input.current.scrollTop = Math.max(0, (span.start_line - 3) * 25);
-    if (lines.current) lines.current.scrollTop = input.current.scrollTop;
+    input.current.scrollTop = Math.max(0, (span.start_line - 3) * 34);
+    syncScroll();
   }, [span, source, draft]);
   return (
     <section className="panel editor-panel">
       <div className="panel-head">
         <div className="panel-title">
           <FileText size={17} />
-          <span>{existing ? "brief.md" : "New project brief"}</span>
+          <span className="editor-caption">Project brief</span>
+          <span className="file-chip">
+            {existing ? "brief.txt" : "New project brief"}
+          </span>
           {dirty && <span className="unsaved" title="Unsaved changes" />}
         </div>
         <div className="panel-actions">
+          <span className="editor-meta">
+            {lineTotal} {lineTotal === 1 ? "line" : "lines"} ·{" "}
+            {report?.engine === "llm" ? "AI enhanced" : "Python Rules Engine"}
+          </span>
           <button
             className="ghost small"
             onClick={() => {
@@ -500,48 +547,63 @@ function SourceEditor({
         </div>
       )}
       <div className="editor-shell">
-        <div className="line-numbers" ref={lines} aria-hidden>
-          {Array.from(
-            { length: Math.max(20, draft.split("\n").length) },
-            (_, i) => (
-              <div key={i}>{i + 1}</div>
-            ),
-          )}
+        <div className="line-numbers" ref={lines} aria-hidden="true">
+          {Array.from({ length: Math.max(lineTotal + 1, 6) }, (_, i) => (
+            <div key={i} className={markedLines.get(i + 1)?.severity || ""}>
+              {String(i + 1).padStart(2, "0")}
+            </div>
+          ))}
         </div>
-        <textarea
-          ref={input}
-          spellCheck={false}
-          wrap="off"
-          aria-label="Raw project brief"
-          value={draft}
-          disabled={busy}
-          onScroll={() => {
-            if (lines.current && input.current)
-              lines.current.scrollTop = input.current.scrollTop;
-          }}
-          onChange={(e) => setDraft(e.target.value)}
-          placeholder={
-            "Describe what you want to build.\n\nExample:\nR1: Users must create an account.\nR2: Users must reset their passwords."
-          }
-          maxLength={20000}
-        />
+        <div className="editor-content">
+          {!dirty && draft && (
+            <div className="source-overlay" ref={overlay} aria-hidden="true">
+              {renderedLines.map((line, i) => {
+                const d = markedLines.get(i + 1);
+                return (
+                  <div key={i} className={"source-line " + (d?.severity || "")}>
+                    <span>{line || " "}</span>
+                    {d && <small className="source-rule">{d.code}</small>}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <textarea
+            ref={input}
+            className={!dirty && draft ? "decorated-editor" : ""}
+            spellCheck={false}
+            wrap="off"
+            aria-label="Raw project brief"
+            value={draft}
+            disabled={busy}
+            onScroll={syncScroll}
+            onChange={(e) => setDraft(e.target.value)}
+            placeholder={
+              "Describe what you want to build.\n\nExample:\nR1: Users must create an account.\nR2: Users must reset their passwords."
+            }
+            maxLength={20000}
+          />
+        </div>
       </div>
       <div className="editor-footer">
         <div>
-          <span className="dot lavender" />
-          {draft.trim() ? draft.trim().split(/\s+/).length : 0} words{" "}
-          <span className="muted">·</span> {draft.length} characters
+          {draft.length} characters
+          {dirty && (
+            <>
+              <span>·</span>
+              <span className="warning-text">Uncompiled</span>
+            </>
+          )}
         </div>
         <button
-          className="primary"
+          className="ghost small"
           disabled={
             busy || draft.trim().length < 5 || (!existing && !title.trim())
           }
           onClick={onCompile}
         >
-          <Zap size={16} />
-          {busy ? "Working…" : "Compile brief"}
-          <span className="shortcut">⌘ ↵</span>
+          <Zap size={14} /> Compile brief{" "}
+          <span className="muted">⌘ / Ctrl ↵</span>
         </button>
       </div>
     </section>
@@ -583,290 +645,251 @@ function CompileView({
   title,
   setTitle,
   onMode,
+  focusSpan,
+  onFocusConsumed,
 }: {
   busy: boolean;
   onCompile: () => void;
   title: string;
   setTitle: (s: string) => void;
   onMode: (m: Mode) => void;
+  focusSpan: SourceSpan | null;
+  onFocusConsumed: () => void;
 }) {
-  const { project, report, draft, selectedDiagnostic, set } = useWorkspace();
-  const [filter, setFilter] = useState<"all" | Severity>("all");
-  const [span, setSpan] = useState<SourceSpan | null>(null);
-  const [search, setSearch] = useState("");
+  const { project, report, draft, selectedDiagnostic, set, queue } =
+    useWorkspace();
+  const [tab, setTab] = useState<"problems" | "requirements">("problems");
+  const [span, setSpan] = useState<SourceSpan | null>(focusSpan);
   const dirty = draft !== (project?.raw_brief ?? "");
   const diagnostics = report?.diagnostics ?? [];
-  const chosen = diagnostics.find((d) => d.id === selectedDiagnostic);
-  const filtered = diagnostics.filter(
-    (d) =>
-      (filter === "all" || d.severity === filter) &&
-      (!search ||
-        [d.title, d.message, d.code].some((v) =>
-          v.toLowerCase().includes(search.toLowerCase()),
-        )),
-  );
+  const chosen =
+    diagnostics.find((d) => d.id === selectedDiagnostic) ?? diagnostics[0];
   useEffect(() => {
-    setSpan(null);
-    setFilter("all");
-    setSearch("");
+    setSpan(focusSpan);
+    setTab("problems");
+    if (focusSpan) onFocusConsumed();
   }, [project?.id, project?.revision]);
   const select = (d: CompileDiagnostic) => {
     set({ selectedDiagnostic: d.id });
     setSpan(d.evidence[0] ?? null);
   };
   return (
-    <>
-      <div className="overview">
-        <Readiness
-          score={report?.readiness_score ?? null}
-          ready={report?.ready ?? false}
-        />
-        {[
-          ["Errors", report?.summary.errors, "error"],
-          ["Warnings", report?.summary.warnings, "warning"],
-          ["Confirmed", report?.summary.confirmed_requirements, "success"],
-          ["Missing decisions", report?.summary.missing_decisions, "lavender"],
-        ].map(([label, value, tone]) => (
-          <div className="metric" key={label}>
-            <span className={"metric-icon " + tone}>
-              {tone === "error" ? (
-                <CircleAlert size={17} />
-              ) : tone === "warning" ? (
-                <TriangleAlert size={17} />
-              ) : tone === "success" ? (
-                <CheckCircle2 size={17} />
-              ) : (
-                <CircleHelp size={17} />
-              )}
-            </span>
-            <div>
-              <small>{label}</small>
-              <strong>{value ?? "–"}</strong>
-            </div>
-          </div>
-        ))}
-      </div>
-      {dirty && project && (
-        <div className="callout warning compact">
-          <Info size={16} /> The source has changed. Results below refer to
-          revision {project.revision}. Compile again before resolving or
-          exporting.
+    <div className="compile-grid ide-split">
+      <SourceEditor
+        existing={!!project}
+        draft={draft}
+        setDraft={(v) => set({ draft: v })}
+        title={title}
+        setTitle={setTitle}
+        onCompile={onCompile}
+        dirty={dirty}
+        busy={busy}
+        span={span}
+        source={project?.raw_brief ?? ""}
+      />
+      <section className="panel diagnostics-panel">
+        <div
+          className="panel-head problem-tabs"
+          role="tablist"
+          aria-label="Compile results"
+        >
+          <button
+            role="tab"
+            aria-selected={tab === "problems"}
+            className={tab === "problems" ? "active" : ""}
+            onClick={() => setTab("problems")}
+          >
+            Problems <span>{diagnostics.length}</span>
+          </button>
+          <button
+            role="tab"
+            aria-selected={tab === "requirements"}
+            className={tab === "requirements" ? "active" : ""}
+            onClick={() => setTab("requirements")}
+          >
+            Requirements <span>{report?.summary.requirements ?? 0}</span>
+          </button>
         </div>
-      )}
-      <div className="compile-grid">
-        <SourceEditor
-          existing={!!project}
-          draft={draft}
-          setDraft={(v) => set({ draft: v })}
-          title={title}
-          setTitle={setTitle}
-          onCompile={onCompile}
-          dirty={dirty}
-          busy={busy}
-          span={span}
-          source={project?.raw_brief ?? ""}
-        />
-        <section className="panel diagnostics-panel">
-          <div className="panel-head">
-            <div className="panel-title">
-              <Activity size={18} /> Diagnostics{" "}
-              <Badge>{diagnostics.length}</Badge>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="Search diagnostics"
-              onClick={() =>
-                document.getElementById("diagnostic-search")?.focus()
-              }
-            >
-              <Search size={17} />
-            </button>
+        {dirty && project && (
+          <div className="callout warning compact problem-notice">
+            <Info size={14} /> Source changed. Results refer to the saved
+            revision.
           </div>
-          <div className="diagnostic-toolbar">
-            <div className="filter-tabs">
-              {(["all", "error", "warning", "info"] as const).map((f) => (
-                <button
-                  key={f}
-                  onClick={() => setFilter(f)}
-                  className={filter === f ? "active" : ""}
+        )}
+        {tab === "problems" ? (
+          <>
+            <div className="diagnostic-list">
+              {!report ? (
+                <Empty
+                  icon={<Terminal size={26} />}
+                  heading="Compile your first brief"
                 >
-                  {f === "all" ? "All" : pretty(f)}{" "}
-                  <small>
-                    {f === "all"
-                      ? diagnostics.length
-                      : diagnostics.filter((d) => d.severity === f).length}
-                  </small>
-                </button>
-              ))}
+                  Detected contradictions, vague criteria, and missing decisions
+                  appear here.
+                </Empty>
+              ) : diagnostics.length ? (
+                diagnostics.map((d) => (
+                  <button
+                    key={d.id}
+                    className={
+                      "diag-card " +
+                      d.severity +
+                      (chosen?.id === d.id ? " selected" : "")
+                    }
+                    onClick={() => select(d)}
+                  >
+                    <div className="diagnostic-card-head">
+                      <strong>
+                        <span className={"severity-label " + d.severity}>
+                          <IconFor severity={d.severity} />
+                        </span>
+                        {d.title}
+                      </strong>
+                      <span
+                        className={"diagnostic-code " + d.severity + "-text"}
+                      >
+                        {d.code}
+                        {d.evidence.length
+                          ? " · " +
+                            (d.evidence.length > 1 ? "Lines " : "Line ") +
+                            [
+                              ...new Set(d.evidence.map((e) => e.start_line)),
+                            ].join(", ")
+                          : ""}
+                      </span>
+                    </div>
+                    <p>{d.message}</p>
+                  </button>
+                ))
+              ) : (
+                <Empty
+                  icon={<CheckCircle2 size={25} />}
+                  heading="No detected issues"
+                >
+                  The compiler found no issues in this revision.
+                </Empty>
+              )}
             </div>
-            <div className="search-field">
-              <Search size={15} />
-              <input
-                id="diagnostic-search"
-                aria-label="Search diagnostics"
-                placeholder="Search diagnostics"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="diagnostic-list">
-            {!report ? (
-              <Empty
-                icon={<Terminal size={26} />}
-                heading="Start with your brief"
-              >
-                Run Compile to surface contradictory requirements, vague
-                language, and missing decisions.
-              </Empty>
-            ) : filtered.length ? (
-              filtered.map((d) => (
-                <DiagnosticCard
-                  key={d.id}
-                  d={d}
-                  active={d.id === selectedDiagnostic}
-                  onClick={() => select(d)}
-                />
+            {chosen && (
+              <div className="diag-detail">
+                <div className="row-between">
+                  <strong>Selected problem</strong>
+                  <span
+                    className={"diagnostic-code " + chosen.severity + "-text"}
+                  >
+                    {chosen.code}
+                  </span>
+                </div>
+                <p>{chosen.fix.instruction}</p>
+                <div className="selected-problem-actions">
+                  <div className="evidence-pills">
+                    {chosen.evidence.map((e, i) => (
+                      <button
+                        key={i}
+                        disabled={dirty}
+                        onClick={() => setSpan(e)}
+                      >
+                        Line {e.start_line}
+                        {e.end_line !== e.start_line ? "–" + e.end_line : ""}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className="primary small"
+                    disabled={
+                      dirty ||
+                      !queue?.items.some((q) => q.diagnostic_id === chosen.id)
+                    }
+                    onClick={() => {
+                      const q = queue?.items.find(
+                        (q) => q.diagnostic_id === chosen.id,
+                      );
+                      if (q) {
+                        set({ selectedQuestion: q.question_id });
+                        onMode("resolve");
+                      }
+                    }}
+                  >
+                    Open in Resolve <ArrowRight size={13} />
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="requirements-pane">
+            {report?.requirements.length ? (
+              report.requirements.map(({ requirement: r, evidence }) => (
+                <div className="requirement-card" key={r.id}>
+                  <div className="row-between">
+                    <strong>{r.title}</strong>
+                    <Badge
+                      tone={
+                        r.status === "confirmed"
+                          ? "success"
+                          : r.status === "blocked"
+                            ? "error"
+                            : "warning"
+                      }
+                    >
+                      {pretty(r.status)}
+                    </Badge>
+                  </div>
+                  <p>{r.description}</p>
+                  <div className="row-between">
+                    <span className="muted">{pretty(r.kind)}</span>
+                    {evidence[0] && (
+                      <button
+                        className="text-button"
+                        disabled={dirty}
+                        onClick={() => setSpan(evidence[0])}
+                      >
+                        View line {evidence[0].start_line}
+                      </button>
+                    )}
+                  </div>
+                </div>
               ))
             ) : (
               <Empty
-                icon={<CheckCircle2 size={25} />}
-                heading={
-                  diagnostics.length
-                    ? "No matching diagnostics"
-                    : "No detected issues"
-                }
+                icon={<Layers3 size={26} />}
+                heading="No requirements to show"
               >
-                {diagnostics.length
-                  ? "Try another search or filter."
-                  : "The compiler found no issues in this revision."}
+                Compile the source to see identified requirements.
               </Empty>
             )}
-          </div>
-          {chosen && report && (
-            <div className="diag-detail">
-              <div className="row-between">
-                <span className="eyebrow">SUGGESTED NEXT STEP</span>
-                <Badge tone={chosen.severity}>{chosen.code}</Badge>
-              </div>
-              <p>{chosen.fix.instruction}</p>
-              {chosen.evidence.length > 0 && (
-                <div className="evidence-pills">
-                  {chosen.evidence.map((e, i) => (
-                    <button key={i} disabled={dirty} onClick={() => setSpan(e)}>
-                      <FileText size={12} /> Line {e.start_line}
-                      {e.end_line !== e.start_line ? "–" + e.end_line : ""}
-                    </button>
-                  ))}
-                </div>
-              )}
+            {report && (
               <button
-                className="text-button"
-                disabled={
-                  dirty ||
-                  !useWorkspace
-                    .getState()
-                    .queue?.items.some((q) => q.diagnostic_id === chosen.id)
-                }
-                onClick={() => {
-                  const q = useWorkspace
-                    .getState()
-                    .queue?.items.find((q) => q.diagnostic_id === chosen.id);
-                  if (q) {
-                    set({ selectedQuestion: q.question_id });
-                    onMode("resolve");
-                  }
-                }}
+                className="secondary full"
+                disabled={dirty}
+                onClick={() => onMode("graph")}
               >
-                Open in Resolve <ArrowRight size={14} />
+                Open dependency graph <ArrowUpRight size={14} />
               </button>
-            </div>
-          )}
-        </section>
-      </div>
-      <section className="panel requirements">
-        <div className="panel-head">
-          <div className="panel-title">
-            <Layers3 size={17} /> Detected requirements{" "}
-            <Badge>{report?.requirements.length ?? 0}</Badge>
-          </div>
-          <button
-            className="ghost small"
-            disabled={!report || dirty}
-            onClick={() => onMode("graph")}
-          >
-            View dependency graph <ArrowUpRight size={15} />
-          </button>
-        </div>
-        {report?.requirements.length ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>Requirement</th>
-                  <th>Type</th>
-                  <th>Source</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.requirements.map(({ requirement: r, evidence }) => (
-                  <tr key={r.id}>
-                    <td>
-                      <strong>{r.title}</strong>
-                      <small>{r.description}</small>
-                    </td>
-                    <td>{pretty(r.kind)}</td>
-                    <td>
-                      {evidence[0] ? (
-                        <button
-                          className="link"
-                          disabled={dirty}
-                          onClick={() => {
-                            setSpan(evidence[0]);
-                            window.scrollTo({ top: 0, behavior: "smooth" });
-                          }}
-                        >
-                          Ln {evidence[0].start_line}
-                        </button>
-                      ) : (
-                        "—"
-                      )}
-                    </td>
-                    <td>
-                      <Badge
-                        tone={
-                          r.status === "confirmed"
-                            ? "success"
-                            : r.status === "blocked"
-                              ? "error"
-                              : "warning"
-                        }
-                      >
-                        {pretty(r.status)}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="panel-placeholder">
-            Requirements will appear here after compilation.
+            )}
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }
-function GraphView({ onCompile }: { onCompile: () => void }) {
-  const { graph, project } = useWorkspace();
+function GraphView({
+  onCompile,
+  onSource,
+  onResolve,
+}: {
+  onCompile: () => void;
+  onSource: (span: SourceSpan) => void;
+  onResolve: (question: string) => void;
+}) {
+  const { graph, project, report, queue } = useWorkspace();
   const [selection, setSelection] = useState<GraphNode | null>(null),
     [impact, setImpact] = useState<Impact | null>(null),
     [error, setError] = useState(""),
     [loading, setLoading] = useState(false),
-    [issues, setIssues] = useState(true);
+    [filter, setFilter] = useState<"all" | "explicit" | "inferred" | "issues">(
+      "all",
+    );
   useEffect(() => {
     setSelection(null);
     setImpact(null);
@@ -913,43 +936,72 @@ function GraphView({ onCompile }: { onCompile: () => void }) {
         </Empty>
       </section>
     );
-  const visible = graph.nodes.filter((n) => issues || n.type === "requirement");
+  const incidentIssues = new Set(
+    graph.edges
+      .filter((e) => e.type === "issue")
+      .flatMap((e) => [e.source, e.target]),
+  );
+  const visible = graph.nodes.filter((n) =>
+    filter === "issues"
+      ? incidentIssues.has(n.id) || n.type === "issue"
+      : n.type === "requirement",
+  );
   const idSet = new Set(visible.map((n) => n.id));
-  const buckets = new Map<number, number>();
-  const maxLayer = Math.max(0, ...graph.nodes.map((n) => n.layer ?? 0));
+  const buckets = new Map<number, number>(),
+    maxLayer = Math.max(0, ...graph.nodes.map((n) => n.layer ?? 0));
   const issueColumn =
     maxLayer +
     (graph.nodes.some((n) => n.type === "requirement" && n.layer === null)
       ? 2
       : 1);
+  const toneFor = (n: GraphNode) =>
+    n.type === "issue"
+      ? n.status === "open"
+        ? "error"
+        : "success"
+      : n.status === "blocked" ||
+          n.dependency_status === "upstream_blocked" ||
+          n.dependency_status === "cycle"
+        ? "error"
+        : n.status === "confirmed" && n.dependency_status === "clear"
+          ? "success"
+          : "warning";
+  const labelFor = (id: string) =>
+    graph.nodes.find((n) => n.id === id)?.label ?? id;
+  const shortId = (n: GraphNode) =>
+    n.type === "requirement"
+      ? "R" +
+        (graph.nodes
+          .filter((x) => x.type === "requirement")
+          .findIndex((x) => x.id === n.id) +
+          1)
+      : "Issue";
   const nodes: Node[] = visible.map((n) => {
     const col = n.type === "issue" ? issueColumn : (n.layer ?? maxLayer + 1);
     const row = buckets.get(col) ?? 0;
     buckets.set(col, row + 1);
-    const tone =
-      n.type === "issue"
-        ? n.status === "open"
-          ? "error"
-          : "success"
-        : n.status === "confirmed"
-          ? "success"
-          : n.status === "blocked"
-            ? "error"
-            : "warning";
+    const tone = toneFor(n);
     return {
       id: n.id,
-      position: { x: col * 246, y: row * 102 },
+      position: { x: col * 280, y: row * 111 },
       sourcePosition: Position.Right,
       targetPosition: Position.Left,
       data: {
         label: (
           <div className="graph-node-content">
             <div>
-              <span className={"dot " + tone} />
-              <small>{n.type === "issue" ? "ISSUE" : "REQUIREMENT"}</small>
+              <small>{shortId(n)}</small>
+              <span className={tone + "-text"}>
+                {tone === "success" ? (
+                  <span className="dot success" />
+                ) : tone === "error" ? (
+                  "Blocked"
+                ) : (
+                  "Unclear"
+                )}
+              </span>
             </div>
-            <strong>{n.label}</strong>
-            <span>{pretty(n.dependency_status ?? n.status)}</span>
+            <strong title={n.label}>{n.label.replace(/^R\d+:\s*/, "")}</strong>
           </div>
         ),
       },
@@ -959,165 +1011,212 @@ function GraphView({ onCompile }: { onCompile: () => void }) {
     };
   });
   const edges: Edge[] = graph.edges
-    .filter((e) => idSet.has(e.source) && idSet.has(e.target))
+    .filter(
+      (e) =>
+        idSet.has(e.source) &&
+        idSet.has(e.target) &&
+        (filter === "issues"
+          ? e.type === "issue"
+          : e.type === "dependency" &&
+            (filter === "all" || e.confidence === filter)),
+    )
     .map((e) => ({
       id: e.id,
       source: e.source,
       target: e.target,
       markerEnd: {
         type: MarkerType.ArrowClosed,
-        color: e.type === "issue" ? "#dd7784" : "#9e89dc",
+        color:
+          e.type === "issue"
+            ? "#FF9A90"
+            : e.confidence === "inferred"
+              ? "#9A9AA6"
+              : "#C9C9D2",
       },
       style: {
-        stroke: e.type === "issue" ? "#dd7784" : "#9e89dc",
-        strokeWidth: 1.5,
+        stroke:
+          e.type === "issue"
+            ? "#FF9A90"
+            : e.confidence === "inferred"
+              ? "#9A9AA6"
+              : "#C9C9D2",
+        strokeWidth: 1.8,
         strokeDasharray: e.confidence === "inferred" ? "5 4" : undefined,
       },
-      animated: e.type === "dependency" && selection?.id === e.source,
     }));
-  const names = (ids: string[]) =>
-    ids.length
-      ? ids
-          .map((id) => graph.nodes.find((n) => n.id === id)?.label ?? id)
-          .join(", ")
-      : "None";
+  const linked = selection
+    ? (queue?.items.filter(
+        (q) =>
+          q.issue_id === selection.id ||
+          q.affected_requirement_ids.includes(selection.id) ||
+          q.downstream_requirement_ids.includes(selection.id),
+      ) ?? [])
+    : [];
+  const selectedSource =
+    selection?.type === "requirement"
+      ? report?.requirements.find((r) => r.requirement.id === selection.id)
+          ?.evidence[0]
+      : report?.diagnostics.find((d) => d.id === selection?.id)?.evidence[0];
+  const renderList = (ids: string[]) =>
+    ids.length ? (
+      ids.map((id) => (
+        <div className="inspector-chip" key={id}>
+          {labelFor(id)}
+        </div>
+      ))
+    ) : (
+      <div className="inspector-empty">None</div>
+    );
   return (
-    <>
-      <div className="graph-metrics">
-        {[
-          ["Requirements", graph.metrics.requirement_count],
-          [
-            "Dependencies",
-            graph.metrics.explicit_dependency_count +
-              graph.metrics.inferred_dependency_count,
-          ],
-          ["Blocked upstream", graph.metrics.upstream_blocked_count],
-          ["Cycles", graph.metrics.cycle_count],
-        ].map(([k, v]) => (
-          <div className="metric" key={k}>
-            <small>{k}</small>
-            <strong>{v}</strong>
-          </div>
-        ))}
-      </div>
-      <div className="graph-grid">
-        <section className="panel graph-panel">
-          <div className="panel-head">
-            <div className="panel-title">
-              <Workflow size={17} /> Dependency map
+    <div className="graph-grid ide-split">
+      <section className="panel graph-panel">
+        <div className="graph-canvas">
+          <div className="graph-overlay">
+            <div className="graph-map-label">
+              Dependency map <span>{visible.length} nodes</span>
             </div>
-            <label className="inline-check">
-              <input
-                type="checkbox"
-                checked={issues}
-                onChange={(e) => setIssues(e.target.checked)}
-              />{" "}
-              Show issues
-            </label>
+            <div className="graph-filter" aria-label="Dependency filter">
+              {(["all", "explicit", "inferred", "issues"] as const).map((f) => (
+                <button
+                  key={f}
+                  className={filter === f ? "active" : ""}
+                  aria-pressed={filter === f}
+                  onClick={() => {
+                    setFilter(f);
+                    setSelection(null);
+                  }}
+                >
+                  {f === "issues" ? "Issues only" : pretty(f)}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="graph-canvas">
-            <ReactFlow
-              key={graph.project_id + ":" + graph.revision + ":" + issues}
-              defaultNodes={nodes}
-              defaultEdges={edges}
-              onNodeClick={(_, node) =>
-                setSelection(graph.nodes.find((n) => n.id === node.id) ?? null)
-              }
-              onPaneClick={() => setSelection(null)}
-              fitView
-              minZoom={0.1}
-              maxZoom={2}
-              nodesConnectable={false}
-              elementsSelectable
-            >
-              <Background color="#30313e" gap={19} />
-              <Controls showInteractive={false} />
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(n) =>
-                  n.className?.includes("error") ? "#e07883" : "#a994f6"
-                }
-                maskColor="#15151b99"
-              />
-            </ReactFlow>
-          </div>
+          <ReactFlow
+            key={graph.project_id + ":" + graph.revision + ":" + filter}
+            defaultNodes={nodes}
+            defaultEdges={edges}
+            onNodeClick={(_, node) =>
+              setSelection(graph.nodes.find((n) => n.id === node.id) ?? null)
+            }
+            onPaneClick={() => setSelection(null)}
+            fitView
+            fitViewOptions={{ padding: 0.17, maxZoom: 1.1 }}
+            minZoom={0.12}
+            maxZoom={2}
+            nodesConnectable={false}
+            elementsSelectable
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background color="#3E3E45" gap={20} />
+            <Controls showInteractive={false} position="bottom-right" />
+          </ReactFlow>
+          {visible.length === 0 && (
+            <div className="graph-no-results">No nodes match this filter.</div>
+          )}
           <div className="legend">
             <span>
-              <i className="line-solid" /> Explicit dependency
+              <span className="dot success" /> Clear
             </span>
             <span>
-              <i className="line-dashed" /> Inferred dependency
+              <span className="dot warning" /> Unclear
             </span>
             <span>
-              <i className="line-issue" /> Issue link
+              <span className="dot error" /> Blocked
             </span>
-            <span className="muted">Select a node to inspect impact</span>
+            <span>
+              <i className="line-solid" /> Explicit
+            </span>
+            <span>
+              <i className="line-dashed" /> Inferred
+            </span>
           </div>
-        </section>
-        <section className="panel graph-inspector">
-          <div className="panel-head">
-            <div className="panel-title">
-              <SlidersHorizontal size={17} /> Impact inspector
-            </div>
-          </div>
-          {selection ? (
-            <div className="inspector-body">
-              <Badge tone="lavender">{pretty(selection.type)}</Badge>
-              <h3>{selection.label}</h3>
-              <p>{selection.description}</p>
-              <Badge
-                tone={
-                  selection.status === "confirmed"
-                    ? "success"
-                    : selection.status === "blocked" ||
-                        selection.status === "open"
-                      ? "error"
-                      : "warning"
-                }
-              >
-                {pretty(selection.status)}
-              </Badge>
-              {loading && <p>Calculating impact…</p>}
-              {error && <div className="callout error">{error}</div>}
-              {impact && (
-                <>
-                  <div className="impact-count">
-                    <div>
-                      <strong>{impact.prerequisite_ids.length}</strong>
-                      <small>Prerequisites</small>
-                    </div>
-                    <div>
-                      <strong>{impact.impacted_requirement_ids.length}</strong>
-                      <small>Downstream</small>
-                    </div>
-                  </div>
-                  <h4>Prerequisites</h4>
-                  <p>{names(impact.prerequisite_ids)}</p>
-                  <h4>Affected requirements</h4>
-                  <p>{names(impact.impacted_requirement_ids)}</p>
-                  <h4>Blocked by</h4>
-                  <p>{names(impact.blocked_by)}</p>
-                  {impact.inferred_only_impacted_ids.length > 0 && (
-                    <div className="callout warning compact">
-                      Some impact is inferred, not confirmed.
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          ) : (
-            <Empty
-              icon={<GitBranch size={27} />}
-              heading="Inspect a requirement"
-            >
-              Click any node to see its status, upstream prerequisites, and
-              downstream impact.
-            </Empty>
+        </div>
+      </section>
+      <section className="panel graph-inspector">
+        <div className="panel-head">
+          <span className="eyebrow">NODE INSPECTOR</span>
+          {selection && (
+            <span className="diagnostic-code">{shortId(selection)}</span>
           )}
-        </section>
-      </div>
-    </>
+        </div>
+        {selection ? (
+          <div className="inspector-body">
+            <h2>{selection.label}</h2>
+            <Badge tone={toneFor(selection)}>
+              <span className={"dot " + toneFor(selection)} />
+              {selection.dependency_status &&
+              selection.dependency_status !== "clear"
+                ? pretty(selection.dependency_status)
+                : pretty(selection.status)}
+            </Badge>
+            <p>{selection.description}</p>
+            {loading && <p>Calculating impact…</p>}
+            {error && <div className="callout error">{error}</div>}
+            {impact && (
+              <>
+                <h4>Prerequisites</h4>
+                {renderList(impact.prerequisite_ids)}
+                <h4>Downstream impact</h4>
+                {renderList(impact.impacted_requirement_ids)}
+                {impact.blocked_by.length > 0 && (
+                  <>
+                    <h4>Blocked by</h4>
+                    {renderList(impact.blocked_by)}
+                  </>
+                )}
+                {impact.inferred_only_impacted_ids.length > 0 && (
+                  <div className="callout warning compact">
+                    Some impact is inferred, not confirmed.
+                  </div>
+                )}
+              </>
+            )}
+            <h4>Open issues</h4>
+            {linked.length ? (
+              linked.map((q) => (
+                <button
+                  className={"inspector-issue " + q.severity}
+                  key={q.question_id}
+                  onClick={() => onResolve(q.question_id)}
+                >
+                  <IconFor severity={q.severity} />
+                  {q.title}
+                </button>
+              ))
+            ) : (
+              <div className="inspector-empty">None linked to this node</div>
+            )}
+          </div>
+        ) : (
+          <Empty icon={<GitBranch size={27} />} heading="Inspect a requirement">
+            Select a node to see its prerequisites, downstream impact and open
+            issues.
+          </Empty>
+        )}
+        {selection && (
+          <div className="inspector-actions">
+            <button
+              className="secondary full"
+              disabled={!selectedSource}
+              onClick={() => {
+                if (selectedSource) onSource(selectedSource);
+              }}
+            >
+              View source requirement
+            </button>
+            <button
+              className="primary full"
+              disabled={!linked.length}
+              onClick={() => {
+                if (linked[0]) onResolve(linked[0].question_id);
+              }}
+            >
+              Resolve issue
+            </button>
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 function ResolveView({
@@ -1191,30 +1290,16 @@ function ResolveView({
     set({ selectedQuestion: q.question_id });
   return (
     <>
-      <div className="resolve-summary">
-        <Readiness score={queue.readiness_score} ready={queue.ready} />
-        <div className="metric">
-          <small>Blockers</small>
-          <strong className="error-text">{queue.blocker_count}</strong>
-        </div>
-        <div className="metric">
-          <small>Clarifications</small>
-          <strong className="warning-text">{queue.clarification_count}</strong>
-        </div>
-        <div className="metric">
-          <small>Validated fixes</small>
-          <strong className="success-text">{queue.validated_fix_count}</strong>
-        </div>
-      </div>
-      <div className="resolve-grid">
+      <div className="resolve-grid ide-split">
         <section className="panel queue-panel">
           <div className="panel-head">
-            <div className="panel-title">
-              <CircleHelp size={17} /> Resolution queue{" "}
-              <Badge>{queue.open_count}</Badge>
-            </div>
+            <div className="panel-title">Resolve issues</div>
+            <span className="diagnostic-code">
+              {queue.validated_fix_count} validated · {queue.open_count} open
+            </span>
           </div>
           <div className="queue-list">
+            <span className="eyebrow">ISSUE QUEUE</span>
             {queue.items.length ? (
               queue.items.map((q, i) => (
                 <button
@@ -1226,17 +1311,25 @@ function ResolveView({
                   onClick={() => selectQuestion(q)}
                   disabled={busy}
                 >
-                  <span className={"severity-icon " + q.severity}>
-                    <IconFor severity={q.severity} />
-                  </span>
                   <div>
-                    <small>
-                      {String(i + 1).padStart(2, "0")} · {pretty(q.priority)}
-                    </small>
+                    <div className="row-between">
+                      <span className={q.severity + "-text diagnostic-code"}>
+                        {q.code}
+                      </span>
+                      <span className={q.severity + "-text"}>
+                        {pretty(q.priority)}
+                      </span>
+                    </div>
                     <strong>{q.title}</strong>
-                    <span>{q.code}</span>
+                    <span>
+                      {q.evidence.length
+                        ? "Lines " +
+                          [
+                            ...new Set(q.evidence.map((e) => e.start_line)),
+                          ].join(", ")
+                        : "No source line"}
+                    </span>
                   </div>
-                  <ChevronRight size={15} />
                 </button>
               ))
             ) : (
@@ -1247,34 +1340,64 @@ function ResolveView({
           </div>
         </section>
         <section className="panel resolve-detail">
-          <div className="panel-head">
-            <div className="panel-title">
-              <CircleHelp size={17} /> Clarification details
-            </div>
-            {selected && (
-              <Badge tone={selected.severity}>
-                {pretty(selected.priority)}
-              </Badge>
-            )}
-          </div>
           {selected ? (
             <div className="resolve-form">
               <div className="question">
-                <span className="eyebrow">{selected.code}</span>
+                <div className="question-meta">
+                  <Badge tone={selected.severity}>
+                    <span className={"dot " + selected.severity} />
+                    {pretty(selected.priority)} issue
+                  </Badge>
+                  <span className="diagnostic-code">
+                    {selected.code}
+                    {selected.evidence.length
+                      ? " · Lines " +
+                        [
+                          ...new Set(
+                            selected.evidence.map((e) => e.start_line),
+                          ),
+                        ].join(", ")
+                      : ""}
+                  </span>
+                </div>
                 <h2>{selected.question}</h2>
                 <p>{selected.rationale}</p>
-                <div className="source-quote">
-                  <span className="eyebrow">SOURCE EVIDENCE</span>
-                  {selected.evidence.length ? (
-                    selected.evidence.map((e, i) => (
-                      <p key={i}>
-                        <small>Ln {e.start_line}</small>
-                        {e.text}
-                      </p>
-                    ))
-                  ) : (
-                    <p>No specific source span. Add a clear requirement.</p>
-                  )}
+                <div className="resolve-evidence-grid">
+                  <div className="source-quote">
+                    <span className="source-card-title">Source statements</span>
+                    {selected.evidence.length ? (
+                      selected.evidence.map((e, i) => (
+                        <p key={i} className={selected.severity}>
+                          <small>{String(e.start_line).padStart(2, "0")}</small>
+                          {e.text}
+                        </p>
+                      ))
+                    ) : (
+                      <p>No specific source span. Add a clear requirement.</p>
+                    )}
+                  </div>
+                  <div className="affected-card">
+                    <span className="source-card-title">
+                      Affected requirements
+                    </span>
+                    {selected.affected_requirement_ids.length ? (
+                      selected.affected_requirement_ids.map((id) => (
+                        <div className="affected-pill" key={id}>
+                          {project.analysis.requirements.find(
+                            (r) => r.id === id,
+                          )?.title ?? id}
+                        </div>
+                      ))
+                    ) : (
+                      <p className="muted">No linked requirements</p>
+                    )}
+                    {selected.downstream_requirement_ids.length > 0 && (
+                      <span className="muted">
+                        {selected.downstream_requirement_ids.length} downstream
+                        requirements
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
               <label>
@@ -1302,77 +1425,99 @@ function ResolveView({
                   ))}
                 </div>
               )}
-              <div className="row-between">
-                <span className="eyebrow">UPDATE THE SOURCE</span>
-                <Badge>
-                  {selected.affected_requirement_ids.length} affected ·{" "}
-                  {selected.downstream_requirement_ids.length} downstream
-                </Badge>
-              </div>
-              <p className="muted">{selected.suggested_fix.instruction}</p>
-              <div className="operation-row">
-                <label>
-                  Edit action
-                  <select
-                    disabled={busy}
-                    value={operation}
-                    onChange={(e) =>
-                      change(() => {
-                        const op = e.target.value as "replace" | "append";
-                        setOperation(op);
-                        setReplacement(
-                          op === "replace"
-                            ? (selected.evidence[spanIndex]?.text ?? "")
-                            : "",
-                        );
-                      })
+              <div className="diff-panel">
+                <div className="diff-heading">
+                  <strong>Revised requirement · Before & after</strong>
+                  <span
+                    className={
+                      "diagnostic-code " +
+                      (preview?.target_status === "not_detected_after_recompile"
+                        ? "success-text"
+                        : "muted")
                     }
                   >
-                    {selected.suggested_fix.allowed_operations.map((op) => (
-                      <option key={op} value={op}>
-                        {op === "replace"
-                          ? "Replace evidence"
-                          : "Append requirement"}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {operation === "replace" && (
-                  <label>
-                    Evidence span
-                    <select
-                      value={spanIndex}
-                      disabled={busy}
+                    {preview?.target_status === "not_detected_after_recompile"
+                      ? "Verified · Target diagnostic cleared"
+                      : preview
+                        ? "Issue persists"
+                        : "Unverified · Run compiler"}
+                  </span>
+                </div>
+                <div className="diff-content">
+                  <p className="muted">{selected.suggested_fix.instruction}</p>
+                  <div className="operation-row">
+                    <label>
+                      Edit action
+                      <select
+                        disabled={busy}
+                        value={operation}
+                        onChange={(e) =>
+                          change(() => {
+                            const op = e.target.value as "replace" | "append";
+                            setOperation(op);
+                            setReplacement(
+                              op === "replace"
+                                ? (selected.evidence[spanIndex]?.text ?? "")
+                                : "",
+                            );
+                          })
+                        }
+                      >
+                        {selected.suggested_fix.allowed_operations.map((op) => (
+                          <option key={op} value={op}>
+                            {op === "replace"
+                              ? "Replace evidence"
+                              : "Append requirement"}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    {operation === "replace" && (
+                      <label>
+                        Evidence span
+                        <select
+                          value={spanIndex}
+                          disabled={busy}
+                          onChange={(e) =>
+                            change(() => {
+                              const i = Number(e.target.value);
+                              setSpanIndex(i);
+                              setReplacement(selected.evidence[i]?.text ?? "");
+                            })
+                          }
+                        >
+                          {selected.evidence.map((e, i) => (
+                            <option key={i} value={i}>
+                              Line {e.start_line}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    )}
+                  </div>
+                  {operation === "replace" && selected.evidence[spanIndex] && (
+                    <div className="diff-line error-text">
+                      <span>−</span>
+                      {selected.evidence[spanIndex].text}
+                    </div>
+                  )}
+                  <label className="diff-edit">
+                    {operation === "replace"
+                      ? "Replacement text"
+                      : "New requirement"}
+                    <textarea
+                      rows={3}
+                      maxLength={4000}
+                      value={replacement}
                       onChange={(e) =>
-                        change(() => {
-                          const i = Number(e.target.value);
-                          setSpanIndex(i);
-                          setReplacement(selected.evidence[i]?.text ?? "");
-                        })
+                        change(() => setReplacement(e.target.value))
                       }
-                    >
-                      {selected.evidence.map((e, i) => (
-                        <option key={i} value={i}>
-                          Line {e.start_line}
-                        </option>
-                      ))}
-                    </select>
+                      disabled={busy}
+                      placeholder="Write the exact source text to save."
+                    />
                   </label>
-                )}
+                </div>
               </div>
-              <label>
-                {operation === "replace"
-                  ? "Replacement text"
-                  : "New requirement"}
-                <textarea
-                  rows={3}
-                  maxLength={4000}
-                  value={replacement}
-                  onChange={(e) => change(() => setReplacement(e.target.value))}
-                  disabled={busy}
-                  placeholder="Write the exact source text to save."
-                />
-              </label>
               {feedback && (
                 <div className="callout success">
                   <CheckCircle2 size={16} />
@@ -1432,6 +1577,10 @@ function ResolveView({
                 </div>
               )}
               <div className="resolve-actions">
+                <span className="verification-note">
+                  Fixes must pass the Python Rules Engine before the targeted
+                  issue can be marked resolved.
+                </span>
                 <button
                   className="ghost"
                   disabled={busy || !answer.trim()}
@@ -1464,7 +1613,7 @@ function ResolveView({
                     if (result) setPreview(result);
                   }}
                 >
-                  Preview fix
+                  Preview &amp; verify
                 </button>
                 <button
                   className="primary"
@@ -1522,6 +1671,10 @@ export function App() {
     [toast, setToast] = useState(""),
     [title, setTitle] = useState(""),
     [sidebar, setSidebar] = useState(false),
+    [authRoute, setAuthRoute] = useState<"landing" | "login" | "signup">(
+      "landing",
+    ),
+    [sourceFocus, setSourceFocus] = useState<SourceSpan | null>(null),
     [modal, setModal] = useState<"history" | "export" | null>(null),
     [revisions, setRevisions] = useState<Revision[]>([]),
     [snapshot, setSnapshot] = useState<Project | null>(null),
@@ -1680,6 +1833,8 @@ export function App() {
         updateSession(null);
         setTitle("");
         setModal(null);
+        setAuthRoute("login");
+        setSidebar(false);
         setError("");
       }
     });
@@ -1717,9 +1872,33 @@ export function App() {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
     setToast("Brief downloaded");
   };
+  if (!session && !local && authRoute === "landing")
+    return (
+      <Landing
+        onLogin={() => {
+          setAuthRoute("login");
+          window.scrollTo(0, 0);
+        }}
+        onSignup={() => {
+          setAuthRoute("signup");
+          window.scrollTo(0, 0);
+        }}
+        onExplore={() => {
+          if (health?.auth_mode === "dev") {
+            void localStart();
+          } else {
+            setAuthRoute("login");
+            window.scrollTo(0, 0);
+          }
+        }}
+      />
+    );
   if (!session && !local)
     return (
       <AuthScreen
+        signup={authRoute === "signup"}
+        onSwitch={(next) => setAuthRoute(next ? "signup" : "login")}
+        onBack={() => setAuthRoute("landing")}
         healthError={healthError}
         loading={checking}
         onRetry={check}
@@ -1730,244 +1909,283 @@ export function App() {
   const userName = session?.user.display_name || "Local workspace";
   return (
     <div className="workspace">
-      <aside className={"sidebar " + (sidebar ? "open" : "")}>
-        <Logo />
-        <button className="new-project" onClick={newProject} disabled={busy}>
-          <Plus size={18} /> New project <span>+</span>
-        </button>
-        <div className="sidebar-group">
-          <span className="eyebrow">WORKSPACE</span>
+      <header className="topbar">
+        <div className="workspace-identity">
+          <Logo />
+          <span className="identity-divider">/</span>
+          <button
+            className="project-trigger"
+            onClick={() => setSidebar((v) => !v)}
+            aria-expanded={sidebar}
+            aria-label="Open project menu"
+          >
+            <span>{project?.title || title || "Untitled project"}</span>
+            <ChevronDown size={13} />
+          </button>
+          <button
+            className="revision-pill"
+            disabled={!project || busy}
+            onClick={openHistory}
+          >
+            {project
+              ? "Revision " + String(project.revision).padStart(2, "0")
+              : "Draft"}{" "}
+          </button>
+        </div>
+        <nav className="mode-tabs" aria-label="Workspace modes">
           {modes.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
-              className={"nav-item " + (mode === id ? "active" : "")}
+              className={mode === id ? "active" : ""}
+              aria-current={mode === id ? "page" : undefined}
               onClick={() => switchMode(id)}
             >
-              <Icon size={18} />
+              <Icon size={14} />
               {label}
-              {id === "resolve" && queue?.open_count ? (
-                <span className="nav-count">{queue.open_count}</span>
-              ) : null}
             </button>
           ))}
+        </nav>
+        <div className="top-actions">
+          <span className="top-readiness">
+            {report ? report.readiness_score + "% readiness" : "Not compiled"}
+          </span>
+          <button
+            className="primary top-compile"
+            disabled={
+              busy || draft.trim().length < 5 || (!project && !title.trim())
+            }
+            onClick={() => {
+              set({ mode: "compile" });
+              void compile();
+            }}
+          >
+            <Zap size={13} />
+            {busy ? "Working…" : "Compile"}
+          </button>
+          <button
+            className="icon-button export-icon"
+            title="Export brief"
+            aria-label="Export brief"
+            disabled={!project || dirty || busy}
+            onClick={exportBrief}
+          >
+            <ArrowDownToLine size={16} />
+          </button>
+          <button
+            className="icon-button account-trigger"
+            title="Projects and account"
+            aria-label="Projects and account"
+            onClick={() => setSidebar((v) => !v)}
+          >
+            <Menu size={18} />
+          </button>
         </div>
-        <div className="sidebar-group projects">
-          <div className="row-between">
-            <span className="eyebrow">YOUR PROJECTS</span>
-            <button
-              className="icon-button"
-              aria-label="Refresh projects"
-              disabled={busy}
-              onClick={() => void run(list)}
-            >
-              <RefreshCw size={14} />
-            </button>
-          </div>
-          <div className="search-field">
-            <Search size={15} />
-            <input
-              aria-label="Search projects"
-              value={projectSearch}
-              onChange={(e) => setProjectSearch(e.target.value)}
-              placeholder="Search projects…"
-            />
-          </div>
-          <div className="project-list">
-            {projects
-              .filter((p) =>
-                p.title.toLowerCase().includes(projectSearch.toLowerCase()),
-              )
-              .map((p) => (
-                <button
-                  key={p.id}
-                  className={
-                    "project-item " + (p.id === project?.id ? "active" : "")
-                  }
-                  disabled={busy}
-                  onClick={() => open(p.id)}
-                >
-                  <FileText size={16} />
-                  <span>
-                    {p.title}
-                    <small>Revision {p.revision}</small>
-                  </span>
-                  <span
-                    className={"dot " + (p.ready ? "success" : "warning")}
-                  />
-                </button>
-              ))}
-            {!projects.length && (
-              <p className="sidebar-empty">
-                No projects yet. Create one to get started.
-              </p>
-            )}
-          </div>
-        </div>
-        <div className="sidebar-bottom">
-          <div className="engine-status">
-            <span className="dot success" />
-            <div>
-              <b>
-                {health?.engine_configured === "llm"
-                  ? "Hybrid analysis"
-                  : "Python rule engine"}
-              </b>
-              <small>
-                {health?.status === "ok"
-                  ? "Backend connected"
-                  : "Backend status unknown"}
-              </small>
-            </div>
-          </div>
-          <div className="account">
-            <div className="avatar">{userName.slice(0, 2).toUpperCase()}</div>
-            <div>
-              <strong>{userName}</strong>
-              <small>{session?.user.email ?? "Development mode"}</small>
-            </div>
-            <button
-              className="icon-button"
-              aria-label="Sign out"
-              onClick={logout}
-              disabled={busy}
-            >
-              <LogOut size={17} />
-            </button>
-          </div>
-        </div>
-      </aside>
+      </header>
       {sidebar && (
-        <div className="sidebar-overlay" onClick={() => setSidebar(false)} />
-      )}
-      <main className="main">
-        <header className="topbar">
-          <div className="breadcrumbs">
-            <button
-              className="icon-button mobile-menu"
-              aria-label="Toggle sidebar"
-              onClick={() => setSidebar(!sidebar)}
-            >
-              <Menu size={20} />
-            </button>
-            <span>Workspace</span>
-            <ChevronRight size={14} />
-            <strong>{project?.title || "Untitled project"}</strong>
-          </div>
-          <div className="top-actions">
-            <Badge tone={local ? "warning" : "success"}>
-              <span className={"dot " + (local ? "warning" : "success")} />
-              {local ? "Local demo" : "Authenticated"}
-            </Badge>
-            <button
-              className="icon-button"
-              aria-label="Revision history"
-              title="Revision history"
-              disabled={!project || busy}
-              onClick={openHistory}
-            >
-              <History size={18} />
-            </button>
-            <DownloadButton
-              disabled={!project || dirty || busy}
-              onClick={exportBrief}
-            />
-          </div>
-        </header>
-        <div className="content">
-          <div className="workspace-heading">
-            <div>
-              <div className="heading-kicker">
-                <span className="dot lavender" /> PROJECT WORKSPACE{" "}
-                <span className="heading-divider" />{" "}
-                {project ? "REVISION " + project.revision : "DRAFT"}
-              </div>
-              <h1>{project?.title || "New project"}</h1>
-              <p>
-                {mode === "compile"
-                  ? "Turn a raw request into actionable, source-linked requirements."
-                  : mode === "graph"
-                    ? "Explore requirement dependencies and downstream impact."
-                    : "Clarify decisions and validate source changes before saving."}
-              </p>
-            </div>
-            <div className="heading-right">
-              <span className="eyebrow">ANALYSIS ENGINE</span>
-              <Badge tone="lavender">
-                <Terminal size={13} />
-                {report?.engine === "llm" ? "AI enhanced" : "Python rules"}
-              </Badge>
-            </div>
-          </div>
-          <nav className="mode-tabs" aria-label="Workspace modes">
-            {modes.map(({ id, label, icon: Icon }) => (
-              <button
-                key={id}
-                className={mode === id ? "active" : ""}
-                onClick={() => switchMode(id)}
-              >
-                <Icon size={18} />
-                {label}
-                {id === "resolve" && queue?.open_count ? (
-                  <Badge tone="lavender">{queue.open_count}</Badge>
-                ) : null}
-              </button>
-            ))}
-            <span className="mode-spacer" />
-            {project && (
-              <span className="saved-status">
-                <CheckCircle2 size={14} />
-                {dirty ? "Uncompiled changes" : "Revision saved"}
-              </span>
-            )}
-          </nav>
-          {error && (
-            <div className="callout error" role="alert">
-              <CircleAlert size={17} />
-              <span>{error}</span>
+        <>
+          <div className="sidebar-overlay" onClick={() => setSidebar(false)} />
+          <aside
+            className="sidebar open project-drawer"
+            aria-label="Project menu"
+          >
+            <div className="row-between">
+              <Logo />
               <button
                 className="icon-button"
-                onClick={() => setError("")}
-                aria-label="Dismiss error"
+                aria-label="Close project menu"
+                onClick={() => setSidebar(false)}
               >
-                <X size={16} />
+                <X size={18} />
               </button>
             </div>
-          )}
-          {report?.notice &&
-            !report.notice.startsWith("Python rules are active.") && (
-              <div className="callout warning">
-                <Info size={16} />
-                {report.notice}
+            <button
+              className="new-project"
+              onClick={newProject}
+              disabled={busy}
+            >
+              <Plus size={16} /> New project
+            </button>
+            <div className="sidebar-group projects">
+              <div className="row-between">
+                <span className="eyebrow">YOUR PROJECTS</span>
+                <button
+                  className="icon-button"
+                  aria-label="Refresh projects"
+                  disabled={busy}
+                  onClick={() => void run(list)}
+                >
+                  <RefreshCw size={14} />
+                </button>
               </div>
-            )}
-          {mode === "compile" ? (
-            <CompileView
-              busy={busy}
-              onCompile={compile}
-              title={title}
-              setTitle={setTitle}
-              onMode={switchMode}
-            />
-          ) : mode === "graph" ? (
-            <GraphView onCompile={() => switchMode("compile")} />
-          ) : (
-            <ResolveView
-              busy={busy}
-              run={run}
-              onInstalled={hydrate}
-              onCompile={() => switchMode("compile")}
-            />
+              <div className="search-field">
+                <Search size={15} />
+                <input
+                  aria-label="Search projects"
+                  value={projectSearch}
+                  onChange={(e) => setProjectSearch(e.target.value)}
+                  placeholder="Search projects…"
+                />
+              </div>
+              <div className="project-list">
+                {projects
+                  .filter((p) =>
+                    p.title.toLowerCase().includes(projectSearch.toLowerCase()),
+                  )
+                  .map((p) => (
+                    <button
+                      key={p.id}
+                      className={
+                        "project-item " + (p.id === project?.id ? "active" : "")
+                      }
+                      disabled={busy}
+                      onClick={() => open(p.id)}
+                    >
+                      <FileText size={16} />
+                      <span>
+                        {p.title}
+                        <small>Revision {p.revision}</small>
+                      </span>
+                      <span
+                        className={"dot " + (p.ready ? "success" : "warning")}
+                      />
+                    </button>
+                  ))}
+                {!projects.length && (
+                  <p className="sidebar-empty">
+                    No projects yet. Create one to get started.
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="sidebar-bottom">
+              <button
+                className="secondary"
+                disabled={!project || busy}
+                onClick={() => {
+                  setSidebar(false);
+                  void openHistory();
+                }}
+              >
+                <History size={15} /> Revision history
+              </button>
+              <button
+                className="secondary"
+                disabled={!project || dirty || busy}
+                onClick={() => {
+                  setSidebar(false);
+                  void exportBrief();
+                }}
+              >
+                <ArrowDownToLine size={15} /> Export brief
+              </button>
+              <div className="account">
+                <div className="avatar">
+                  {userName.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <strong>{userName}</strong>
+                  <small>{session?.user.email ?? "Development mode"}</small>
+                </div>
+                <button
+                  className="icon-button"
+                  aria-label="Sign out"
+                  onClick={logout}
+                  disabled={busy}
+                >
+                  <LogOut size={17} />
+                </button>
+              </div>
+            </div>
+          </aside>
+        </>
+      )}
+      <main className="main ide-main">
+        {error && (
+          <div className="callout error ide-alert" role="alert">
+            <CircleAlert size={17} />
+            <span>{error}</span>
+            <button
+              className="icon-button"
+              onClick={() => setError("")}
+              aria-label="Dismiss error"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+        {report?.notice &&
+          !report.notice.startsWith("Python rules are active.") && (
+            <div className="callout warning ide-alert">
+              <Info size={16} />
+              {report.notice}
+            </div>
           )}
-          <footer className="workspace-footer">
-            <span>
-              <Braces size={14} /> BriefReady
-            </span>
-            <span>
-              v0.4 · {project ? dateLabel(project.updated_at) : "New workspace"}
-            </span>
-          </footer>
-        </div>
+        {mode === "compile" ? (
+          <CompileView
+            busy={busy}
+            onCompile={compile}
+            title={title}
+            setTitle={setTitle}
+            onMode={switchMode}
+            focusSpan={sourceFocus}
+            onFocusConsumed={() => setSourceFocus(null)}
+          />
+        ) : mode === "graph" ? (
+          <GraphView
+            onCompile={() => switchMode("compile")}
+            onSource={(span) => {
+              setSourceFocus(span);
+              switchMode("compile");
+            }}
+            onResolve={(question) => {
+              set({ selectedQuestion: question });
+              switchMode("resolve");
+            }}
+          />
+        ) : (
+          <ResolveView
+            busy={busy}
+            run={run}
+            onInstalled={hydrate}
+            onCompile={() => switchMode("compile")}
+          />
+        )}
       </main>
+      <footer className="ide-status">
+        <div>
+          <span className="error-text">
+            <span className="dot error" />
+            {report?.summary.errors ?? 0}{" "}
+            {report?.summary.errors === 1 ? "Error" : "Errors"}
+          </span>
+          <span className="warning-text">
+            <span className="dot warning" />
+            {report?.summary.warnings ?? 0}{" "}
+            {report?.summary.warnings === 1 ? "Warning" : "Warnings"}
+          </span>
+          <span>
+            {report ? report.readiness_score + "% readiness" : "Not compiled"}
+          </span>
+          {dirty && project && (
+            <span className="warning-text">Uncompiled changes</span>
+          )}
+        </div>
+        <div>
+          <span>{local ? "Local demo" : "Signed in"}</span>
+          <span>
+            <span
+              className={
+                "dot " + (health?.status === "ok" ? "success" : "warning")
+              }
+            />
+            {report?.engine === "llm"
+              ? "AI enhanced"
+              : health?.engine_configured === "llm"
+                ? "Hybrid configured"
+                : "Python Rules Engine"}
+          </span>
+        </div>
+      </footer>
       {toast && (
         <div className="toast" role="status">
           <CheckCircle2 size={19} />

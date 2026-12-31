@@ -5,7 +5,7 @@ A rule-first requirements analysis workspace. BriefReady compiles informal proje
 ## Current status
 
 - **Backend (v0.4):** FastAPI/Python, deterministic compiler, graph and resolution engines, SQLite revision history, and custom Supabase PostgreSQL authentication with bcrypt and JWT access tokens.
-- **Frontend:** React/TypeScript/Vite workspace with Compile, Graph, Resolve, sign-in/sign-up, project navigation, revision history, and Markdown export. All analysis results are fetched from the FastAPI service.
+- **Frontend:** React/TypeScript/Vite workspace with Compile, Graph, Resolve, sign-in/sign-up, project navigation, revision history, and Markdown export. All analysis results are fetched from the FastAPI service. The landing page, auth screens, and all three mode layouts use the supplied Google Stitch design export and shared graphite design system.
 - Optional LLM analysis is disabled by default.
 
 ## Repository structure
