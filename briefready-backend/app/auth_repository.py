@@ -20,6 +20,23 @@ class AuthStoreUnavailable(Exception):
     pass
 
 
+def connection_failure_reason(exc: Exception) -> str:
+    message=str(exc).lower()
+    if 'certificate' in message or 'sslrootcert' in message or 'ssl' in message or 'tls' in message:
+        return 'TLS certificate verification failed'
+    if 'password authentication failed' in message or 'authentication failed' in message:
+        return 'database login failed'
+    if 'could not translate host name' in message or 'name or service not known' in message:
+        return 'database hostname could not be resolved'
+    if 'timeout' in message or 'timed out' in message:
+        return 'database connection timed out'
+    if 'relation' in message and 'does not exist' in message:
+        return 'database tables are missing'
+    if 'permission denied' in message or 'insufficient privilege' in message:
+        return 'database permissions are missing'
+    return 'database connection failed'
+
+
 class AuthRepository(Protocol):
     async def create_account(self,user:AuthUser,session:Session)->None: ...
     async def find_user(self,email:str)->AuthUser|None: ...
@@ -51,8 +68,8 @@ class SupabaseAuthRepository:
                 yield connection
         except UniqueViolation:
             raise
-        except (psycopg.Error,OSError):
-            raise AuthStoreUnavailable('Authentication database is unavailable.') from None
+        except (psycopg.Error,OSError) as exc:
+            raise AuthStoreUnavailable(f'Authentication database is unavailable: {connection_failure_reason(exc)}.') from None
 
     @staticmethod
     async def _insert_session(conn, session:Session):
