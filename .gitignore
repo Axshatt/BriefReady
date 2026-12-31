@@ -1,9 +1,24 @@
-.DS_Store
-__pycache__/
-*.py[cod]
-.venv/
-.env
-*.db
-*.db-shm
-*.db-wal
-.pytest_cache/
+# Secrets and local configuration
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.cer
+**/*.key
+# Dependencies and build output
+**/.venv/
+**/node_modules/
+**/dist/
+**/build/
+**/__pycache__/
+**/.pytest_cache/
+**/*.pyc
+**/*.tsbuildinfo
+# Local data and tools
+**/data/
+**/*.db
+**/*.db-wal
+**/*.db-shm
+**/.DS_Store
+.codex/
+.briefready-backup/

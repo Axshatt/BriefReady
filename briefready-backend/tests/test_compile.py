@@ -16,7 +16,7 @@ FIX = COMPILE + "/fix"
 class CompileModeTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.app = create_app(Settings(db_path=str(Path(self.temp.name) / "compiler.db"), llm_api_key=None, llm_model=None))
+        self.app = create_app(Settings(auth_mode="dev", db_path=str(Path(self.temp.name) / "compiler.db"), llm_api_key=None, llm_model=None))
         self.client = TestClient(self.app)
         self.client.__enter__()
 
@@ -124,7 +124,7 @@ class CompileModeTests(unittest.TestCase):
         raw = "Users must upload files. Users must not upload files."
         draft = Draft(requirements=[DraftRequirement(title="Allow uploads", description="Users can upload files.",
             source_text="Users must upload files.", kind=RequirementKind.FUNCTIONAL)], issues=[], dependencies=[])
-        app = create_app(Settings(db_path=str(Path(self.temp.name) / "semantic.db"), llm_api_key="test-only", llm_model="test-model"))
+        app = create_app(Settings(auth_mode="dev", db_path=str(Path(self.temp.name) / "semantic.db"), analysis_mode="hybrid", llm_api_key="test-only", llm_model="test-model"))
         with patch("app.engine.llm_draft", return_value=draft):
             with TestClient(app) as client:
                 result = client.post(COMPILE, json={"raw_brief": raw}).json()

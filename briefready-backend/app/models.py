@@ -75,6 +75,10 @@ class Decision(BaseModel):
     answer: str
     created_at: datetime
     requirement_ids: list[str] = Field(default_factory=list)
+    action: Literal["record_only", "source_fix"] = "record_only"
+    result: Literal["recorded", "not_detected_after_recompile"] = "recorded"
+    previous_source_hash: str | None = None
+    updated_source_hash: str | None = None
 
 
 class Analysis(BaseModel):
@@ -135,6 +139,11 @@ class GraphNode(BaseModel):
     status: str
     kind: str
     description: str
+    layer: int | None = None
+    dependency_status: Literal["clear", "needs_review", "upstream_blocked", "cycle"] | None = None
+    blocked_by: list[str] = Field(default_factory=list)
+    upstream_count: int = 0
+    downstream_count: int = 0
 
 
 class GraphEdge(BaseModel):
@@ -146,11 +155,43 @@ class GraphEdge(BaseModel):
     confidence: Literal["explicit", "inferred"] | None = None
 
 
+class GraphCycle(BaseModel):
+    requirement_ids: list[str]
+    dependency_ids: list[str]
+
+
+class GraphMetrics(BaseModel):
+    requirement_count: int
+    issue_count: int
+    explicit_dependency_count: int
+    inferred_dependency_count: int
+    cycle_count: int
+    unscheduled_count: int
+    upstream_blocked_count: int
+
+
+class GraphImpact(BaseModel):
+    project_id: str
+    revision: int
+    requirement_id: str
+    direct_prerequisite_ids: list[str]
+    prerequisite_ids: list[str]
+    direct_dependent_ids: list[str]
+    impacted_requirement_ids: list[str]
+    inferred_only_impacted_ids: list[str]
+    affected_issue_ids: list[str]
+    blocked_by: list[str]
+
+
 class Graph(BaseModel):
     project_id: str
     revision: int
     nodes: list[GraphNode]
     edges: list[GraphEdge]
+    metrics: GraphMetrics
+    cycles: list[GraphCycle]
+    dependency_layers: list[list[str]]
+    unscheduled_requirement_ids: list[str]
 
 
 class RevisionSummary(BaseModel):

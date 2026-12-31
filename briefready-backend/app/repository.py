@@ -29,7 +29,8 @@ class Repository:
                     title TEXT NOT NULL,
                     revision INTEGER NOT NULL,
                     updated_at TEXT NOT NULL,
-                    document TEXT NOT NULL
+                    document TEXT NOT NULL,
+                    owner_id TEXT NOT NULL DEFAULT 'legacy-dev'
                 );
                 CREATE TABLE IF NOT EXISTS revisions (
                     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
@@ -41,6 +42,12 @@ class Repository:
                 );
                 CREATE INDEX IF NOT EXISTS projects_updated ON projects(updated_at DESC);
             """)
+            # Existing demo databases enter a dedicated legacy namespace. They
+            # are never silently attributed to the first real account.
+            columns={row["name"] for row in conn.execute("PRAGMA table_info(projects)")}
+            if "owner_id" not in columns:
+                conn.execute("ALTER TABLE projects ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'legacy-dev'")
+            conn.execute("CREATE INDEX IF NOT EXISTS projects_owner_updated ON projects(owner_id,updated_at DESC)")
 
     @contextmanager
     def connection(self) -> Iterator[sqlite3.Connection]:
@@ -53,44 +60,44 @@ class Repository:
         finally:
             conn.close()
 
-    def create(self, project: Project) -> Project:
+    def create(self, project: Project, owner_id: str = "legacy-dev") -> Project:
         doc = project.model_dump_json()
         with self.connection() as conn:
-            conn.execute("INSERT INTO projects VALUES (?, ?, ?, ?, ?)",
-                         (project.id, project.title, project.revision, project.updated_at.isoformat(), doc))
+            conn.execute("INSERT INTO projects (id,title,revision,updated_at,document,owner_id) VALUES (?, ?, ?, ?, ?, ?)",
+                         (project.id, project.title, project.revision, project.updated_at.isoformat(), doc, owner_id))
             conn.execute("INSERT INTO revisions VALUES (?, ?, ?, ?, ?)",
                          (project.id, project.revision, "created", project.updated_at.isoformat(), doc))
         return project
 
-    def get(self, project_id: str) -> Project:
+    def get(self, project_id: str, owner_id: str = "legacy-dev") -> Project:
         with self.connection() as conn:
-            row = conn.execute("SELECT document FROM projects WHERE id=?", (project_id,)).fetchone()
+            row = conn.execute("SELECT document FROM projects WHERE id=? AND owner_id=?", (project_id,owner_id)).fetchone()
         if row is None:
             raise ProjectNotFound(project_id)
         return Project.model_validate_json(row["document"])
 
-    def list(self, limit: int, offset: int) -> list[ProjectSummary]:
+    def list(self, limit: int, offset: int, owner_id: str = "legacy-dev") -> list[ProjectSummary]:
         with self.connection() as conn:
-            rows = conn.execute("SELECT document FROM projects ORDER BY updated_at DESC, id LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+            rows = conn.execute("SELECT document FROM projects WHERE owner_id=? ORDER BY updated_at DESC, id LIMIT ? OFFSET ?", (owner_id,limit, offset)).fetchall()
         return [ProjectSummary(id=p.id, title=p.title, revision=p.revision, updated_at=p.updated_at,
                 readiness_score=p.analysis.readiness_score, ready=p.analysis.ready)
                 for p in (Project.model_validate_json(r["document"]) for r in rows)]
 
-    def save(self, project: Project, expected_revision: int, reason: str) -> Project:
+    def save(self, project: Project, expected_revision: int, reason: str, owner_id: str = "legacy-dev") -> Project:
         if project.revision != expected_revision + 1:
             raise ValueError("Revision must increment exactly once")
         doc = project.model_dump_json()
         with self.connection() as conn:
-            cursor = conn.execute("UPDATE projects SET title=?, revision=?, updated_at=?, document=? WHERE id=? AND revision=?",
-                                  (project.title, project.revision, project.updated_at.isoformat(), doc, project.id, expected_revision))
+            cursor = conn.execute("UPDATE projects SET title=?, revision=?, updated_at=?, document=? WHERE id=? AND revision=? AND owner_id=?",
+                                  (project.title, project.revision, project.updated_at.isoformat(), doc, project.id, expected_revision,owner_id))
             if cursor.rowcount != 1:
                 raise RevisionConflict("The project changed; refresh before submitting another edit.")
             conn.execute("INSERT INTO revisions VALUES (?, ?, ?, ?, ?)",
                          (project.id, project.revision, reason, project.updated_at.isoformat(), doc))
         return project
 
-    def history(self, project_id: str) -> list[RevisionSummary]:
-        self.get(project_id)
+    def history(self, project_id: str, owner_id: str = "legacy-dev") -> list[RevisionSummary]:
+        self.get(project_id,owner_id)
         with self.connection() as conn:
             rows = conn.execute("SELECT revision, reason, created_at, document FROM revisions WHERE project_id=? ORDER BY revision DESC", (project_id,)).fetchall()
         result = []
@@ -100,9 +107,9 @@ class Repository:
                                           readiness_score=p.analysis.readiness_score, ready=p.analysis.ready))
         return result
 
-    def get_revision(self, project_id: str, revision: int) -> Project:
+    def get_revision(self, project_id: str, revision: int, owner_id: str = "legacy-dev") -> Project:
         with self.connection() as conn:
-            row = conn.execute("SELECT document FROM revisions WHERE project_id=? AND revision=?", (project_id, revision)).fetchone()
+            row = conn.execute("SELECT r.document FROM revisions r JOIN projects p ON p.id=r.project_id WHERE r.project_id=? AND r.revision=? AND p.owner_id=?", (project_id, revision,owner_id)).fetchone()
         if row is None:
             raise ProjectNotFound(f"{project_id} revision {revision}")
         return Project.model_validate_json(row["document"])

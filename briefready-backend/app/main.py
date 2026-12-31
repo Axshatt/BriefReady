@@ -4,33 +4,60 @@ from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request, Depends
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from .config import Settings
+from .auth_repository import AuthRepository, AuthStoreUnavailable, SupabaseAuthRepository
+from .auth_service import AuthService
+from .auth_routes import router as auth_router, Principal, require_principal, SlidingWindowLimiter
 from .compiler import CompileInput, CompileReport, CompileService, FixInput, FixPreview, InvalidFix, StaleSource, build_report
 from .engine import RequirementEngine
-from .models import (Brief, CompileProject, CreateProject, Graph, Project, ProjectSummary,
+from .graph_engine import GraphService, GraphNotFound
+from .resolve_engine import ResolveService, ResolveQueue, ResolveEdit, ResolveResult, ResolveQuestionNotFound, UnresolvedFix, queue_for
+from .models import (Brief, CompileProject, CreateProject, Graph, GraphImpact, Project, ProjectSummary,
                      Question, RevisionSummary, SubmitAnswer)
 from .repository import ProjectNotFound, Repository, RevisionConflict
 from .views import brief_for, graph_for
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, auth_repository: AuthRepository | None = None) -> FastAPI:
     settings = settings or Settings()
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
+        app.state.settings = settings
+        app.state.auth_limiter = SlidingWindowLimiter()
+        auth_store = auth_repository
+        if auth_store is None and settings.auth_db_configured:
+            auth_store = SupabaseAuthRepository(settings)
+        app.state.auth_service = AuthService(settings, auth_store) if auth_store is not None and settings.jwt_configured else None
         app.state.repository = Repository(settings.db_path)
         app.state.engine = RequirementEngine(settings)
         app.state.compiler = CompileService(app.state.engine)
+        app.state.resolver = ResolveService(app.state.compiler)
         yield
 
-    app = FastAPI(title="BriefReady API", version="0.2.0", lifespan=lifespan,
-                  description="Compile raw briefs, map dependencies, and resolve missing project decisions. Local prototype; authentication is not implemented.")
+    app = FastAPI(title="BriefReady API", version="0.4.0", lifespan=lifespan,
+                  description="Compile raw briefs, map dependencies, and resolve missing project decisions. Custom JWT authentication with Supabase account storage and owner-scoped projects.")
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
-                       allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type"])
+                       allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "Authorization"])
+    app.include_router(auth_router)
+
+    @app.exception_handler(AuthStoreUnavailable)
+    async def auth_unavailable(_: Request, exc: AuthStoreUnavailable):
+        return JSONResponse(status_code=503, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, exc: RequestValidationError):
+        if request.url.path.startswith("/api/v1/auth/"):
+            # Never echo rejected passwords, tokens, or raw input to clients.
+            errors = [{"loc": list(e["loc"]), "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+            return JSONResponse(status_code=422, content={"detail": errors}, headers={"Cache-Control": "no-store"})
+        return await request_validation_exception_handler(request, exc)
 
     @app.exception_handler(ProjectNotFound)
     async def not_found(_: Request, exc: ProjectNotFound):
@@ -42,22 +69,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get("/", tags=["System"])
     async def root():
-        return {"service": "BriefReady", "version": "0.2.0", "docs": "/docs", "health": "/health"}
+        return {"service": "BriefReady", "version": "0.4.0", "docs": "/docs", "health": "/health"}
 
     @app.get("/health", tags=["System"])
     async def health():
         with app.state.repository.connection() as conn:
             conn.execute("SELECT 1").fetchone()
-        return {"status": "ok", "engine_configured": "llm" if settings.llm_enabled else "rules", "database": "sqlite"}
+        return {"status": "ok", "engine_configured": "llm" if settings.llm_enabled else "rules", "analysis_mode": settings.analysis_mode, "database": "sqlite", "auth_mode": settings.auth_mode, "auth_configured": app.state.auth_service is not None, "auth_database": "supabase-postgres" if settings.auth_db_configured else "not_configured"}
 
     @app.post("/api/v1/compile", response_model=CompileReport, tags=["Compile"],
               summary="Compile a raw brief and return source-linked diagnostics")
-    async def compile_source(body: CompileInput):
+    async def compile_source(body: CompileInput, principal: Principal = Depends(require_principal)):
         return await app.state.compiler.compile(body.raw_brief)
 
     @app.post("/api/v1/compile/fix", response_model=FixPreview, tags=["Compile"],
               summary="Preview a user-provided source edit and recompile")
-    async def preview_fix(body: FixInput):
+    async def preview_fix(body: FixInput, principal: Principal = Depends(require_principal)):
         try:
             return await app.state.compiler.fix(body)
         except StaleSource as exc:
@@ -69,29 +96,29 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.get(prefix + "/{project_id}/diagnostics", response_model=CompileReport, tags=["Compile"],
              summary="Get current project diagnostics without another AI call")
-    async def project_diagnostics(project_id: str):
-        project = app.state.repository.get(project_id)
+    async def project_diagnostics(project_id: str, principal: Principal = Depends(require_principal)):
+        project = app.state.repository.get(project_id, principal.owner_id)
         return build_report(project.raw_brief, project.analysis)
 
     @app.post(prefix, response_model=Project, status_code=201, tags=["Projects"])
-    async def create_project(body: CreateProject):
+    async def create_project(body: CreateProject, principal: Principal = Depends(require_principal)):
         analysis = await app.state.engine.compile(body.raw_brief)
         timestamp = datetime.now(timezone.utc)
         project = Project(id=str(uuid4()), title=body.title, raw_brief=body.raw_brief, revision=1,
                           created_at=timestamp, updated_at=timestamp, analysis=analysis)
-        return app.state.repository.create(project)
+        return app.state.repository.create(project, principal.owner_id)
 
     @app.get(prefix, response_model=list[ProjectSummary], tags=["Projects"])
-    async def get_projects(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0)):
-        return app.state.repository.list(limit, offset)
+    async def get_projects(limit: int = Query(50, ge=1, le=100), offset: int = Query(0, ge=0), principal: Principal = Depends(require_principal)):
+        return app.state.repository.list(limit, offset, principal.owner_id)
 
     @app.get(prefix + "/{project_id}", response_model=Project, tags=["Projects"])
-    async def get_project(project_id: str):
-        return app.state.repository.get(project_id)
+    async def get_project(project_id: str, principal: Principal = Depends(require_principal)):
+        return app.state.repository.get(project_id, principal.owner_id)
 
     @app.post(prefix + "/{project_id}/compile", response_model=Project, tags=["Compile"])
-    async def compile_project(project_id: str, body: CompileProject):
-        current = app.state.repository.get(project_id)
+    async def compile_project(project_id: str, body: CompileProject, principal: Principal = Depends(require_principal)):
+        current = app.state.repository.get(project_id, principal.owner_id)
         if body.expected_revision is not None and body.expected_revision != current.revision:
             raise RevisionConflict("The project changed; refresh before recompiling.")
         raw = body.raw_brief if body.raw_brief is not None else current.raw_brief
@@ -101,20 +128,65 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         analysis = await app.state.engine.compile(raw, decisions)
         next_project = current.model_copy(update={"raw_brief": raw, "analysis": analysis,
             "revision": current.revision + 1, "updated_at": datetime.now(timezone.utc)})
-        return app.state.repository.save(next_project, current.revision, "compiled")
+        return app.state.repository.save(next_project, current.revision, "compiled", principal.owner_id)
 
     @app.get(prefix + "/{project_id}/graph", response_model=Graph, tags=["Graph"])
-    async def graph(project_id: str):
-        return graph_for(app.state.repository.get(project_id))
+    async def graph(project_id: str, principal: Principal = Depends(require_principal)):
+        return graph_for(app.state.repository.get(project_id, principal.owner_id))
+
+    @app.get(prefix + "/{project_id}/graph/impact/{requirement_id}", response_model=GraphImpact, tags=["Graph"])
+    async def graph_impact(project_id: str, requirement_id: str, principal: Principal = Depends(require_principal)):
+        try:
+            return GraphService(app.state.repository.get(project_id, principal.owner_id)).impact(requirement_id)
+        except GraphNotFound:
+            raise HTTPException(status_code=404, detail="Requirement not found in this project.")
+
+    @app.get(prefix + "/{project_id}/resolve/queue", response_model=ResolveQueue, tags=["Resolve"])
+    async def resolve_queue(project_id: str, principal: Principal = Depends(require_principal)):
+        return queue_for(app.state.repository.get(project_id, principal.owner_id))
+
+    def current_revision(project_id: str, expected_revision: int, principal: Principal):
+        project = app.state.repository.get(project_id, principal.owner_id)
+        if project.revision != expected_revision:
+            raise RevisionConflict("The project changed; refresh before editing.")
+        return project
+
+    @app.post(prefix + "/{project_id}/resolve/preview", response_model=FixPreview, tags=["Resolve"])
+    async def resolve_preview(project_id: str, body: ResolveEdit, principal: Principal = Depends(require_principal)):
+        project = current_revision(project_id, body.expected_revision, principal)
+        try:
+            return await app.state.resolver.preview(project, body)
+        except ResolveQuestionNotFound:
+            raise HTTPException(status_code=404, detail="Open issue or question not found.")
+        except InvalidFix as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except StaleSource as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+
+    @app.post(prefix + "/{project_id}/resolve/apply", response_model=ResolveResult, tags=["Resolve"])
+    async def resolve_apply(project_id: str, body: ResolveEdit, principal: Principal = Depends(require_principal)):
+        project = current_revision(project_id, body.expected_revision, principal)
+        try:
+            result = await app.state.resolver.apply(project, body)
+        except ResolveQuestionNotFound:
+            raise HTTPException(status_code=404, detail="Open issue or question not found.")
+        except InvalidFix as exc:
+            raise HTTPException(status_code=422, detail=str(exc))
+        except StaleSource as exc:
+            raise HTTPException(status_code=409, detail=str(exc))
+        except UnresolvedFix as exc:
+            raise HTTPException(status_code=422, detail={"message": str(exc), "preview": exc.preview.model_dump(mode="json")})
+        app.state.repository.save(result.project, project.revision, "source_resolved", principal.owner_id)
+        return result
 
     @app.get(prefix + "/{project_id}/questions", response_model=list[Question], tags=["Resolve"])
-    async def questions(project_id: str, include_answered: bool = False):
-        qs = app.state.repository.get(project_id).analysis.questions
+    async def questions(project_id: str, include_answered: bool = False, principal: Principal = Depends(require_principal)):
+        qs = app.state.repository.get(project_id, principal.owner_id).analysis.questions
         return qs if include_answered else [q for q in qs if q.status == "open"]
 
-    @app.post(prefix + "/{project_id}/resolve", response_model=Project, tags=["Resolve"])
-    async def resolve(project_id: str, body: SubmitAnswer):
-        current = app.state.repository.get(project_id)
+    @app.post(prefix + "/{project_id}/resolve", response_model=Project, tags=["Resolve"], summary="Record a clarification answer without closing the diagnostic")
+    async def resolve(project_id: str, body: SubmitAnswer, principal: Principal = Depends(require_principal)):
+        current = app.state.repository.get(project_id, principal.owner_id)
         if body.expected_revision != current.revision:
             raise RevisionConflict("The project changed; refresh before answering.")
         try:
@@ -125,23 +197,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             raise HTTPException(status_code=422, detail=str(exc))
         next_project = current.model_copy(update={"analysis": analysis, "revision": current.revision + 1,
                                                 "updated_at": datetime.now(timezone.utc)})
-        return app.state.repository.save(next_project, current.revision, "decision_recorded")
+        return app.state.repository.save(next_project, current.revision, "decision_recorded", principal.owner_id)
 
     @app.get(prefix + "/{project_id}/brief", response_model=Brief, tags=["Export"])
-    async def brief(project_id: str):
-        return brief_for(app.state.repository.get(project_id))
+    async def brief(project_id: str, principal: Principal = Depends(require_principal)):
+        return brief_for(app.state.repository.get(project_id, principal.owner_id))
 
     @app.get(prefix + "/{project_id}/brief.md", response_class=PlainTextResponse, tags=["Export"])
-    async def brief_markdown(project_id: str):
-        return PlainTextResponse(brief_for(app.state.repository.get(project_id)).markdown, media_type="text/markdown")
+    async def brief_markdown(project_id: str, principal: Principal = Depends(require_principal)):
+        return PlainTextResponse(brief_for(app.state.repository.get(project_id, principal.owner_id)).markdown, media_type="text/markdown")
 
     @app.get(prefix + "/{project_id}/history", response_model=list[RevisionSummary], tags=["History"])
-    async def history(project_id: str):
-        return app.state.repository.history(project_id)
+    async def history(project_id: str, principal: Principal = Depends(require_principal)):
+        return app.state.repository.history(project_id, principal.owner_id)
 
     @app.get(prefix + "/{project_id}/history/{revision}", response_model=Project, tags=["History"])
-    async def revision(project_id: str, revision: int):
-        return app.state.repository.get_revision(project_id, revision)
+    async def revision(project_id: str, revision: int, principal: Principal = Depends(require_principal)):
+        return app.state.repository.get_revision(project_id, revision, principal.owner_id)
 
     return app
 

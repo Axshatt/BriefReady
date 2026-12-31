@@ -1,20 +1,10 @@
 """Derived Graph and exportable project brief views."""
-from .engine import stable_id
-from .models import Brief, Graph, GraphEdge, GraphNode, Project
+from .models import Brief, Graph, Project
+from .graph_engine import GraphService
 
 
 def graph_for(project: Project) -> Graph:
-    analysis = project.analysis
-    nodes = [GraphNode(id=r.id, label=r.title, type="requirement", status=r.status, kind=r.kind, description=r.description)
-             for r in analysis.requirements]
-    nodes.extend(GraphNode(id=i.id, label=i.title, type="issue", status=i.status, kind=i.severity, description=i.description)
-                 for i in analysis.issues)
-    edges = [GraphEdge(id=d.id, source=d.prerequisite_id, target=d.dependent_id, type="dependency",
-                       label=d.reason, confidence=d.confidence) for d in analysis.dependencies]
-    for i in analysis.issues:
-        edges.extend(GraphEdge(id=stable_id("edge", i.id, rid), source=i.id, target=rid, type="issue", label="affects")
-                     for rid in i.requirement_ids)
-    return Graph(project_id=project.id, revision=project.revision, nodes=nodes, edges=edges)
+    return GraphService(project).graph()
 
 
 def brief_for(project: Project) -> Brief:

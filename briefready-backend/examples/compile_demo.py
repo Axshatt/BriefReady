@@ -5,7 +5,7 @@ import httpx
 
 BASE = os.environ.get("BRIEFREADY_DEMO_URL", "http://127.0.0.1:8000")
 raw = "Users must upload files.\nUsers must not upload files.\nThe search experience must be fast."
-with httpx.Client(base_url=BASE, timeout=60, trust_env=False) as client:
+with httpx.Client(base_url=BASE, timeout=60, trust_env=False,headers={"Authorization":"Bearer "+os.environ["BRIEFREADY_DEMO_ACCESS_TOKEN"]} if os.environ.get("BRIEFREADY_DEMO_ACCESS_TOKEN") else {}) as client:
     r = client.post("/api/v1/compile", json={"raw_brief": raw})
     r.raise_for_status()
     report = r.json()

@@ -48,10 +48,15 @@ Offsets are zero-based Unicode code-point indices (`end_offset` is exclusive); l
 | BR204 | Partial brief coverage | Error |
 | BR205 | Oversized statement | Error |
 | BR206 | Diagnostic/result coverage limit | Error |
+| BR207 | Dependency coverage limit | Error |
 | BR301 | Conflicting must/must-not statements for the same actor | Error |
-| BR302 | Incompatible numeric bounds for the same measure and unit | Error |
+| BR302 | Incompatible numeric bounds for the same measure and compatible units | Error |
+| BR303 | Conflicting checkout authentication policy | Error |
 | BR401 | Duplicate requirement | Info |
 | BR501 | Circular explicit dependency | Error |
+| BR502 | Missing dependency reference | Error |
+| BR503 | Ambiguous dependency reference | Error |
+| BR504 | Duplicate requirement reference | Error |
 
 Semantic findings with other titles use the category-level codes BR100, BR200, BR300, BR400, BR500, or BR600. Rules are deliberately limited, and absence of a finding does not prove absence of a defect.
 
@@ -87,15 +92,15 @@ Returns the same report shape for the stored project's latest analysis without m
 ## Quick local demo
 
 ```bash
-python -m uvicorn app.main:app --reload
+BRIEFREADY_AUTH_MODE=dev python -m uvicorn app.main:app --reload
 ```
 
-Open `http://127.0.0.1:8000/docs`, expand Compile, and run the sample above. Or run `python examples/compile_demo.py` with the server running.
+For this strictly local anonymous demo, use explicit dev mode. In configured authentication mode, authorize Swagger using an access JWT. Open `http://127.0.0.1:8000/docs`, expand Compile, and run the sample above. Or run `python examples/compile_demo.py` with the server running.
 
 ## Current limitations
 
 - No LLM key is needed for deterministic mode. Live AI calls still need a configured provider and have not been verified with real credentials. Semantic output is validated, but may vary across runs. A fix preview may request recompilation if the model no longer returns the same diagnostic ID.
 - Rule-based analysis is lexical, not a complete natural-language theorem prover. Compound statements, complex contradictions, different phrasing of actor names, and unit conversions may require semantic or human assessment.
 - Metric-specific heuristics reduce false-positive ambiguity warnings, but do not prove an acceptance criterion fully captures stakeholder intent.
-- Limits: 20,000 input characters, 80 statement candidates and 120 diagnostics; long/partial inputs receive coverage errors. Graph and Resolve retain their earlier prototype endpoints, not advanced functionality.
-- Authentication and multi-tenant security are not implemented; run locally on a trusted machine.
+- Limits: 20,000 input characters, 80 statement candidates and 120 diagnostics; long/partial inputs receive coverage errors. Graph and Resolve now use the shared graph and validated resolution engines; see `graph-resolve.md`.
+- API requests now require JWT authentication by default. See `authentication.md` for Supabase configuration and remaining security limitations.

@@ -23,7 +23,7 @@ The site must be fast."""
 class ApiTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
-        self.app = create_app(Settings(db_path=str(Path(self.temp.name) / "test.db"), llm_api_key=None, llm_model=None))
+        self.app = create_app(Settings(auth_mode="dev", db_path=str(Path(self.temp.name) / "test.db"), llm_api_key=None, llm_model=None))
         self.context = TestClient(self.app)
         self.client = self.context.__enter__()
 
@@ -99,12 +99,12 @@ class ApiTests(unittest.TestCase):
 
     def test_persistence_across_restart(self):
         p = self.create()
-        other = create_app(Settings(db_path=self.app.state.repository.db_path, llm_api_key=None, llm_model=None))
+        other = create_app(Settings(auth_mode="dev", db_path=self.app.state.repository.db_path, llm_api_key=None, llm_model=None))
         with TestClient(other) as client:
             self.assertEqual(client.get(BASE + "/" + p["id"]).json(), p)
 
     def test_llm_failure_fallback(self):
-        app = create_app(Settings(db_path=str(Path(self.temp.name) / "llm.db"), llm_api_key="test-only", llm_model="test-model"))
+        app = create_app(Settings(auth_mode="dev", db_path=str(Path(self.temp.name) / "llm.db"), analysis_mode="hybrid", llm_api_key="test-only", llm_model="test-model"))
         with patch("app.engine.llm_draft", side_effect=httpx.ConnectError("offline")):
             with TestClient(app) as client:
                 result = client.post(BASE, json={"title": "Fallback", "raw_brief": SAMPLE}).json()

@@ -1,3 +1,4 @@
+from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -7,11 +8,29 @@ class Settings(BaseSettings):
 
     db_path: str = "./data/briefready.db"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000", "http://localhost:5173"])
+    auth_mode: Literal["required", "dev"] = "required"
+    supabase_db_url: SecretStr | None = None
+    supabase_ssl_root_cert: str | None = None
+    jwt_secret: SecretStr | None = None
+    jwt_issuer: str = "briefready"
+    jwt_audience: str = "briefready-api"
+    access_token_minutes: int = Field(default=15, ge=5, le=60)
+    refresh_token_days: int = Field(default=14, ge=1, le=30)
+    bcrypt_rounds: int = Field(default=12, ge=12, le=15)
+    analysis_mode: Literal["rules", "hybrid"] = "rules"
     llm_api_key: SecretStr | None = None
     llm_model: str | None = None
     llm_base_url: str = "https://api.openai.com/v1"
     llm_timeout: float = Field(default=30, gt=0, le=120)
 
     @property
+    def jwt_configured(self) -> bool:
+        return bool(self.jwt_secret and len(self.jwt_secret.get_secret_value().encode("utf-8")) >= 32)
+
+    @property
+    def auth_db_configured(self) -> bool:
+        return bool(self.supabase_db_url and self.supabase_db_url.get_secret_value() and self.supabase_ssl_root_cert)
+
+    @property
     def llm_enabled(self) -> bool:
-        return bool(self.llm_api_key and self.llm_api_key.get_secret_value() and self.llm_model)
+        return self.analysis_mode == "hybrid" and bool(self.llm_api_key and self.llm_api_key.get_secret_value() and self.llm_model)

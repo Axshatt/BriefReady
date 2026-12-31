@@ -146,10 +146,15 @@ SPECIFIC_CODES = {
     "Partial brief coverage": "BR204",
     "Oversized requirement": "BR205",
     "Diagnostic coverage limit": "BR206",
+    "Dependency coverage limit": "BR207",
     "Conflicting requirements": "BR301",
     "Incompatible numerical constraints": "BR302",
+    "Conflicting checkout authentication policy": "BR303",
     "Duplicate requirement": "BR401",
     "Circular dependency": "BR501",
+    "Missing dependency reference": "BR502",
+    "Ambiguous dependency reference": "BR503",
+    "Duplicate requirement reference": "BR504",
 }
 KIND_CODES = {
     IssueKind.AMBIGUITY: "BR100",
@@ -172,7 +177,8 @@ def diagnostic_fix(issue: Issue, analysis: Analysis, evidence: list[SourceSpan])
     if issue.kind == IssueKind.DUPLICATE:
         return SuggestedFix(action="remove_duplicate", instruction="Compare the repeated statements and remove one only if they represent the same requirement.", allowed_operations=replace, **common)
     if issue.kind == IssueKind.DEPENDENCY:
-        return SuggestedFix(action="edit_source", instruction="Clarify the prerequisite relationship in the affected source and recompile.", allowed_operations=replace, **common)
+        operations = replace + (["append"] if issue.title == "Missing dependency reference" else [])
+        return SuggestedFix(action="edit_source", instruction="Clarify the prerequisite relationship in the affected source and recompile.", allowed_operations=operations, **common)
     if issue.kind == IssueKind.MISSING_DECISION:
         return SuggestedFix(action="add_decision", instruction="Provide the missing decision and add it to the brief, or replace the affected requirement with explicit wording.", allowed_operations=replace + ["append"], **common)
     return SuggestedFix(action="edit_source", instruction="Replace subjective wording with a measurable outcome, a threshold, or a specific acceptance test.", allowed_operations=replace, **common)
@@ -219,11 +225,17 @@ class CompileService:
     async def compile(self, raw: str) -> CompileReport:
         return build_report(raw, await self.engine.compile(raw))
 
-    async def fix(self, body: FixInput) -> FixPreview:
+    async def fix(self, body: FixInput, before_report: CompileReport | None = None) -> FixPreview:
+        preview, _ = await self.fix_with_analysis(body, before_report)
+        return preview
+
+    async def fix_with_analysis(self, body: FixInput, before_report: CompileReport | None = None) -> tuple[FixPreview, Analysis]:
         raw = body.raw_brief
         if source_hash(raw) != body.source_hash:
             raise StaleSource("The brief has changed. Compile the current source before applying a fix.")
-        before = await self.compile(raw)
+        before = before_report or await self.compile(raw)
+        if before.source_hash != body.source_hash:
+            raise StaleSource("The report no longer matches the source.")
         target = next((d for d in before.diagnostics if d.id == body.diagnostic_id), None)
         if target is None:
             raise StaleSource("This diagnostic is no longer present. Compile the current source again.")
@@ -254,7 +266,8 @@ class CompileService:
             regions = [(len(raw), len(revised))] + [(s.start_offset, s.end_offset) for s in target.evidence]
         if not 5 <= len(revised.strip()) or len(revised) > 20000:
             raise InvalidFix("The revised brief must contain between 5 and 20,000 characters.")
-        after = await self.compile(revised)
+        after_analysis = await self.engine.compile(revised)
+        after = build_report(revised, after_analysis)
         before_ids = {d.id for d in before.diagnostics}
         after_ids = {d.id for d in after.diagnostics}
         def related(d: CompileDiagnostic) -> bool:
@@ -268,4 +281,4 @@ class CompileService:
         return FixPreview(raw_brief=revised, previous_source_hash=before.source_hash,
             edited_diagnostic_id=target.id, target_status="still_detected" if any(related(d) for d in after.diagnostics) else "not_detected_after_recompile",
             removed_diagnostic_ids=sorted(before_ids - after_ids), added_diagnostic_ids=sorted(after_ids - before_ids),
-            previous_readiness_score=before.readiness_score, report=after)
+            previous_readiness_score=before.readiness_score, report=after), after_analysis
