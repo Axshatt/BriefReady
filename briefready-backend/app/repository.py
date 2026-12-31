@@ -140,7 +140,7 @@ class SupabaseProjectRepository:
         if not settings.auth_db_configured or settings.supabase_db_url is None:
             raise ProjectStoreUnavailable("Supabase project database is not configured.")
         self._url = settings.supabase_db_url.get_secret_value()
-        self._root_cert = settings.supabase_ssl_root_cert
+        self._root_cert = settings.supabase_root_cert_path
 
     @contextmanager
     def connection(self) -> Iterator[psycopg.Connection]:

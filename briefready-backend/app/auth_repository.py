@@ -1,7 +1,6 @@
 """Supabase PostgreSQL auth storage. No password hashes exposed to the client."""
 from __future__ import annotations
 from contextlib import asynccontextmanager
-from pathlib import Path
 from typing import AsyncIterator, Protocol
 from uuid import UUID
 import psycopg
@@ -51,11 +50,7 @@ class SupabaseAuthRepository:
         if not settings.auth_db_configured:
             raise AuthStoreUnavailable('Supabase authentication database is not configured.')
         self._url=settings.supabase_db_url.get_secret_value()
-        configured_cert=Path(settings.supabase_ssl_root_cert)
-        bundled_cert=Path(__file__).resolve().parent.parent/'supabase/certs/prod-ca-2021.crt'
-        # Local certificate paths are not available in a Vercel deployment.
-        # Fall back to the same public Supabase CA, bundled with the backend.
-        self._root_cert=str(configured_cert if configured_cert.is_file() else bundled_cert)
+        self._root_cert=settings.supabase_root_cert_path
 
     @asynccontextmanager
     async def connection(self):

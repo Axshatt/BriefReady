@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -31,6 +32,12 @@ class Settings(BaseSettings):
     @property
     def auth_db_configured(self) -> bool:
         return bool(self.supabase_db_url and self.supabase_db_url.get_secret_value() and self.supabase_ssl_root_cert)
+
+    @property
+    def supabase_root_cert_path(self) -> str:
+        configured = Path(self.supabase_ssl_root_cert or '')
+        bundled = Path(__file__).resolve().parent.parent / 'supabase/certs/prod-ca-2021.crt'
+        return str(configured if configured.is_file() else bundled)
 
     @property
     def llm_enabled(self) -> bool:
