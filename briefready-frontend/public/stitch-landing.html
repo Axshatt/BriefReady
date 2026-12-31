@@ -828,7 +828,7 @@ html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica N
                             <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-error">
                               <span class="material-symbols-outlined text-body-md" aria-hidden="true">build_circle</span>
                             </span>
-                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Resolve BR303</span>
+                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Fix checkout conflict</span>
                           </a>
                           <button id="dash-export-btn" type="button" class="flex flex-col items-start justify-between rounded-md border border-outline-variant bg-surface-container-low p-3 text-left hover:bg-surface-container-high transition-colors duration-state-change">
                             <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface">
@@ -872,7 +872,7 @@ html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica N
                               <span class="font-mono text-mono-sm text-error">BR303 · Lines 3, 4</span>
                               <span class="font-label text-label-sm text-error">Error</span>
                             </div>
-                            <p class="font-body text-body-sm text-on-surface">Conflicting requirements: guest checkout vs mandatory login.</p>
+                            <p class="font-body text-body-sm text-on-surface">Checkout rules conflict: one line allows guests, another requires login. Decide which flow to use.</p>
                           </button>
                           <button type="button" data-focus-lines="5" class="diag-select-btn flex flex-col gap-1 rounded-md border border-warning/50 bg-surface-container-low p-3 text-left hover:bg-surface-container-high">
                             <div class="flex items-center justify-between">
@@ -929,6 +929,7 @@ html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica N
                           <span id="mini-resolve-badge" class="rounded-full border border-outline-variant bg-surface px-2.5 py-0.5 font-mono text-mono-sm text-on-surface-variant">0 of 2 resolved</span>
                         </div>
                         <p class="font-title text-title-sm text-on-surface">Should users be allowed to purchase without logging in?</p>
+                        <p class="font-body text-body-sm text-on-surface-variant">Choose one checkout rule, update the conflicting line, then recompile to check the fix.</p>
                         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
                           <div class="rounded-sm border border-outline-variant bg-surface p-2.5">
                             <p class="font-mono text-mono-sm text-error">Before (Lines 3–4)</p>
@@ -1036,7 +1037,7 @@ html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica N
                 <p class="rounded-sm border border-error/40 bg-error-container px-2 py-1 text-error">04  Login is mandatory for checkout.</p>
               </div>
               <div class="mt-3 flex items-center justify-between border-t border-outline-variant pt-2.5 text-on-surface-variant">
-                <span>→ Contradicts line 03</span>
+                <span>→ Choose guest checkout or required login</span>
                 <span class="text-error">1 error</span>
               </div>
             </div>
@@ -1182,7 +1183,7 @@ html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica N
         <div class="mx-auto mt-10 max-w-3xl divide-y divide-outline-variant rounded-md border border-outline-variant bg-surface-container-low">
           <div class="flex items-start justify-between gap-4 p-4">
             <div>
-              <p class="font-mono text-mono-sm text-error">BR303 · Contradiction</p>
+              <p class="font-mono text-mono-sm text-error">BR303 · Checkout rules conflict</p>
               <p class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">Flags conflicting statements across any two lines.</p>
             </div>
             <span class="shrink-0 rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-error">Error</span>

@@ -53,10 +53,10 @@ export function Landing({ onLogin, onSignup, onExplore }: Props) {
     )}
     {folderRoot && createPortal(
       <FolderFloat
-        label="BR303 · spec"
-        sublabel="4 checks"
+        label="Checkout conflict"
+        sublabel="BR303 · 4 checks"
         trigger="click"
-        items={["Conflict found", "Lines 3–4", "Resolve checkout rule", "Verify spec"]}
+        items={["Guest or login?", "Review lines 3–4", "Choose a checkout rule", "Verify the fix"]}
         folderColor="#3e3e45"
         frontColor="#55555e"
         paperColor="#c9c9d2"

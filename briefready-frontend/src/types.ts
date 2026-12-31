@@ -1,5 +1,5 @@
 export type Severity='error'|'warning'|'info';
-export type Mode='compile'|'graph'|'resolve';
+export type Mode='projects'|'compile'|'graph'|'resolve';
 export type Status='confirmed'|'needs_clarification'|'blocked';
 export interface Health {status:string; engine_configured:'rules'|'llm';analysis_mode:'rules'|'hybrid';auth_mode:'required'|'dev';auth_configured:boolean;auth_database:string;database:string}
 export interface User {id:string;email:string;display_name:string;created_at:string}

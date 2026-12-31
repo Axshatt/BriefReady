@@ -19,8 +19,8 @@ from .engine import RequirementEngine
 from .graph_engine import GraphService, GraphNotFound
 from .resolve_engine import ResolveService, ResolveQueue, ResolveEdit, ResolveResult, ResolveQuestionNotFound, UnresolvedFix, queue_for
 from .models import (Brief, CompileProject, CreateProject, Graph, GraphImpact, Project, ProjectSummary,
-                     Question, RevisionSummary, SubmitAnswer)
-from .repository import ProjectNotFound, Repository, RevisionConflict
+                     Question, RevisionSummary, SubmitAnswer, UpdateProject)
+from .repository import ProjectNotFound, ProjectStoreUnavailable, Repository, RevisionConflict, SupabaseProjectRepository
 from .views import brief_for, graph_for
 
 
@@ -35,7 +35,8 @@ def create_app(settings: Settings | None = None, auth_repository: AuthRepository
         if auth_store is None and settings.auth_db_configured:
             auth_store = SupabaseAuthRepository(settings)
         app.state.auth_service = AuthService(settings, auth_store) if auth_store is not None and settings.jwt_configured else None
-        app.state.repository = Repository(settings.db_path)
+        use_supabase_projects = settings.auth_db_configured and auth_repository is None and settings.auth_mode == "required"
+        app.state.repository = SupabaseProjectRepository(settings) if use_supabase_projects else Repository(settings.db_path)
         app.state.engine = RequirementEngine(settings)
         app.state.compiler = CompileService(app.state.engine)
         app.state.resolver = ResolveService(app.state.compiler)
@@ -44,11 +45,15 @@ def create_app(settings: Settings | None = None, auth_repository: AuthRepository
     app = FastAPI(title="BriefReady API", version="0.4.0", lifespan=lifespan,
                   description="Compile raw briefs, map dependencies, and resolve missing project decisions. Custom JWT authentication with Supabase account storage and owner-scoped projects.")
     app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins,
-                       allow_credentials=False, allow_methods=["GET", "POST", "OPTIONS"], allow_headers=["Content-Type", "Authorization"])
+                       allow_credentials=False, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"], allow_headers=["Content-Type", "Authorization"])
     app.include_router(auth_router)
 
     @app.exception_handler(AuthStoreUnavailable)
     async def auth_unavailable(_: Request, exc: AuthStoreUnavailable):
+        return JSONResponse(status_code=503, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})
+
+    @app.exception_handler(ProjectStoreUnavailable)
+    async def project_store_unavailable(_: Request, exc: ProjectStoreUnavailable):
         return JSONResponse(status_code=503, content={"detail": str(exc)}, headers={"Cache-Control": "no-store"})
 
     @app.exception_handler(RequestValidationError)
@@ -73,9 +78,9 @@ def create_app(settings: Settings | None = None, auth_repository: AuthRepository
 
     @app.get("/health", tags=["System"])
     async def health():
-        with app.state.repository.connection() as conn:
-            conn.execute("SELECT 1").fetchone()
-        return {"status": "ok", "engine_configured": "llm" if settings.llm_enabled else "rules", "analysis_mode": settings.analysis_mode, "database": "sqlite", "auth_mode": settings.auth_mode, "auth_configured": app.state.auth_service is not None, "auth_database": "supabase-postgres" if settings.auth_db_configured else "not_configured"}
+        app.state.repository.ping()
+        db_kind = "supabase-postgres" if isinstance(app.state.repository, SupabaseProjectRepository) else "sqlite"
+        return {"status": "ok", "engine_configured": "llm" if settings.llm_enabled else "rules", "analysis_mode": settings.analysis_mode, "database": db_kind, "auth_mode": settings.auth_mode, "auth_configured": app.state.auth_service is not None, "auth_database": "supabase-postgres" if settings.auth_db_configured else "not_configured"}
 
     @app.post("/api/v1/compile", response_model=CompileReport, tags=["Compile"],
               summary="Compile a raw brief and return source-linked diagnostics")
@@ -115,6 +120,17 @@ def create_app(settings: Settings | None = None, auth_repository: AuthRepository
     @app.get(prefix + "/{project_id}", response_model=Project, tags=["Projects"])
     async def get_project(project_id: str, principal: Principal = Depends(require_principal)):
         return app.state.repository.get(project_id, principal.owner_id)
+
+    @app.patch(prefix + "/{project_id}", response_model=Project, tags=["Projects"])
+    async def update_project(project_id: str, body: UpdateProject, principal: Principal = Depends(require_principal)):
+        current = app.state.repository.get(project_id, principal.owner_id)
+        updated = current.model_copy(update={"title": body.title, "revision": current.revision + 1,
+                                             "updated_at": datetime.now(timezone.utc)})
+        return app.state.repository.save(updated, current.revision, "renamed", principal.owner_id)
+
+    @app.delete(prefix + "/{project_id}", status_code=204, tags=["Projects"])
+    async def delete_project(project_id: str, principal: Principal = Depends(require_principal)):
+        app.state.repository.delete(project_id, principal.owner_id)
 
     @app.post(prefix + "/{project_id}/compile", response_model=Project, tags=["Compile"])
     async def compile_project(project_id: str, body: CompileProject, principal: Principal = Depends(require_principal)):

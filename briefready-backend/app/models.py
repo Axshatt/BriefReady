@@ -121,6 +121,10 @@ class CreateProject(CleanInput):
     raw_brief: str = Field(min_length=5, max_length=20000)
 
 
+class UpdateProject(CleanInput):
+    title: str = Field(min_length=1, max_length=120)
+
+
 class CompileProject(CleanInput):
     raw_brief: str | None = Field(default=None, min_length=5, max_length=20000)
     expected_revision: int | None = Field(default=None, ge=1)

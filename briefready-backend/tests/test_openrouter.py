@@ -1,0 +1,53 @@
+import json
+import os
+import unittest
+from unittest.mock import patch
+
+from app.config import Settings
+from app.engine import llm_draft
+
+
+class OpenRouterConfigurationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_vault_environment_key_is_used_for_reasoning_request(self):
+        raw = "Users must upload files."
+        settings = Settings(
+            analysis_mode="hybrid",
+            llm_api_key=None,
+            llm_model="nvidia/nemotron-3.5-lightning:free",
+            llm_base_url="https://openrouter.ai/api/v1",
+        )
+        response_body = {
+            "requirements": [{"title": "Upload files", "description": raw, "source_text": raw, "kind": "functional"}],
+            "issues": [],
+            "dependencies": [],
+        }
+        calls = []
+
+        class Response:
+            def raise_for_status(self):
+                pass
+
+            def json(self):
+                return {"choices": [{"message": {"content": json.dumps(response_body)}}]}
+
+        class Client:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                pass
+
+            async def post(self, url, *, headers, json):
+                calls.append((url, headers, json))
+                return Response()
+
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-only-vault-key"}):
+            self.assertTrue(settings.llm_enabled)
+            with patch("app.engine.httpx.AsyncClient", return_value=Client()):
+                draft = await llm_draft(raw, settings)
+
+        self.assertEqual(draft.requirements[0].source_text, raw)
+        self.assertEqual(calls[0][0], "https://openrouter.ai/api/v1/chat/completions")
+        self.assertEqual(calls[0][1]["Authorization"], "Bearer test-only-vault-key")
+        self.assertEqual(calls[0][2]["reasoning"], {"enabled": True})
+        self.assertEqual(calls[0][2]["model"], "nvidia/nemotron-3.5-lightning:free")

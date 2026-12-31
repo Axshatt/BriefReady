@@ -1,3 +1,4 @@
+import os
 from typing import Literal
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -33,4 +34,10 @@ class Settings(BaseSettings):
 
     @property
     def llm_enabled(self) -> bool:
-        return self.analysis_mode == "hybrid" and bool(self.llm_api_key and self.llm_api_key.get_secret_value() and self.llm_model)
+        return self.analysis_mode == "hybrid" and bool(self.effective_llm_api_key and self.llm_model)
+
+    @property
+    def effective_llm_api_key(self) -> str | None:
+        if self.llm_api_key and self.llm_api_key.get_secret_value():
+            return self.llm_api_key.get_secret_value()
+        return os.environ.get("OPENROUTER_API_KEY") or None

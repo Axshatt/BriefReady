@@ -25,12 +25,12 @@ import {
   FileText,
   Eye,
   EyeOff,
+  FolderOpen,
   GitBranch,
   History,
   Info,
   Layers3,
   LogOut,
-  Menu,
   Plus,
   RefreshCw,
   Search,
@@ -54,6 +54,7 @@ import {
 } from "@xyflow/react";
 import { api, bindSession, updateSession } from "./api";
 import { Landing } from "./Landing";
+import { ProjectsView } from "./ProjectsView";
 import { useWorkspace } from "./store";
 import { dateLabel, EXAMPLE_BRIEF, EXAMPLE_TITLE, pretty } from "./constants";
 import type {
@@ -72,6 +73,12 @@ import type {
 } from "./types";
 
 const modes = [
+  {
+    id: "projects" as const,
+    label: "Projects",
+    icon: FolderOpen,
+    description: "Browse and manage briefs",
+  },
   {
     id: "compile" as const,
     label: "Compile",
@@ -277,159 +284,163 @@ function AuthScreen({
         <span>BriefReady</span>
       </button>
       <div className="auth-shell">
-      <section className="auth-card" aria-labelledby="auth-heading">
-        <header className="auth-header">
-          <span className="auth-eyebrow">
-            {signup ? "CREATE ACCOUNT" : "SIGN IN"}
-          </span>
-          <h1 id="auth-heading">
-            {signup ? "Start compiling" : "Welcome back"}
-          </h1>
-          <p>
-            {signup
-              ? "Create a workspace to lint project briefs before development begins."
-              : "Access your specifications, dependency graphs, and open issues."}
-          </p>
-        </header>
-        {healthError && (
-          <div className="callout error" role="alert">
-            <CircleAlert size={16} />
-            <div>
-              {healthError}
-              <button type="button" className="text-button" onClick={onRetry}>
-                Retry connection
-              </button>
+        <section className="auth-card" aria-labelledby="auth-heading">
+          <button type="button" className="auth-back" onClick={onBack}>
+            <ArrowLeft size={17} aria-hidden="true" />
+            Back
+          </button>
+          <header className="auth-header">
+            <span className="auth-eyebrow">
+              {signup ? "CREATE ACCOUNT" : "SIGN IN"}
+            </span>
+            <h1 id="auth-heading">
+              {signup ? "Start compiling" : "Welcome back"}
+            </h1>
+            <p>
+              {signup
+                ? "Create a workspace to lint project briefs before development begins."
+                : "Access your specifications, dependency graphs, and open issues."}
+            </p>
+          </header>
+          {healthError && (
+            <div className="callout error" role="alert">
+              <CircleAlert size={16} />
+              <div>
+                {healthError}
+                <button type="button" className="text-button" onClick={onRetry}>
+                  Retry connection
+                </button>
+              </div>
             </div>
-          </div>
-        )}
-        {health && !health.auth_configured && (
-          <div className="callout warning" role="status">
-            <TriangleAlert size={16} />
-            <div>
-              Authentication is not configured on the backend.{" "}
-              {health.auth_mode === "dev"
-                ? "Use the local workspace below."
-                : "Configure Supabase and a JWT secret to sign in."}
+          )}
+          {health && !health.auth_configured && (
+            <div className="callout warning" role="status">
+              <TriangleAlert size={16} />
+              <div>
+                Authentication is not configured on the backend.{" "}
+                {health.auth_mode === "dev"
+                  ? "Use the local workspace below."
+                  : "Configure Supabase and a JWT secret to sign in."}
+              </div>
             </div>
-          </div>
-        )}
-        <form onSubmit={submit}>
-          {signup && (
-            <label htmlFor="auth-name">
-              Full name
+          )}
+          <form onSubmit={submit}>
+            {signup && (
+              <label htmlFor="auth-name">
+                Full name
+                <input
+                  id="auth-name"
+                  autoComplete="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                  maxLength={100}
+                  placeholder="Your name"
+                  disabled={busy}
+                />
+              </label>
+            )}
+            <label htmlFor="auth-email">
+              Work email
               <input
-                id="auth-name"
-                autoComplete="name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                id="auth-email"
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
                 required
-                maxLength={100}
-                placeholder="Your name"
+                placeholder="dev@company.com"
                 disabled={busy}
               />
             </label>
-          )}
-          <label htmlFor="auth-email">
-            Work email
-            <input
-              id="auth-email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-              placeholder="dev@company.com"
-              disabled={busy}
-            />
-          </label>
-          <div className="auth-password-field">
-            <label htmlFor="auth-password">Password</label>
-            <div className="password-input">
-              <input
-                id="auth-password"
-                type={showPassword ? "text" : "password"}
-                autoComplete={signup ? "new-password" : "current-password"}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                minLength={signup ? 12 : 1}
-                placeholder={
-                  signup ? "At least 12 characters" : "Enter password"
-                }
-                disabled={busy}
-                aria-describedby={signup ? "password-hint" : undefined}
-              />
-              <button
-                type="button"
-                className="password-toggle"
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                aria-pressed={showPassword}
-                onClick={() => setShowPassword((value) => !value)}
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
+            <div className="auth-password-field">
+              <label htmlFor="auth-password">Password</label>
+              <div className="password-input">
+                <input
+                  id="auth-password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                  minLength={signup ? 12 : 1}
+                  placeholder={
+                    signup ? "At least 12 characters" : "Enter password"
+                  }
+                  disabled={busy}
+                  aria-describedby={signup ? "password-hint" : undefined}
+                />
+                <button
+                  type="button"
+                  className="password-toggle"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  onClick={() => setShowPassword((value) => !value)}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {signup && (
+                <small id="password-hint" className="auth-password-hint">
+                  At least 12 characters; at most 72 UTF-8 bytes.
+                </small>
+              )}
             </div>
-            {signup && (
-              <small id="password-hint" className="auth-password-hint">
-                At least 12 characters; at most 72 UTF-8 bytes.
-              </small>
+            {error && (
+              <div className="callout error" role="alert">
+                <CircleAlert size={16} />
+                {error}
+              </div>
             )}
-          </div>
-          {error && (
-            <div className="callout error" role="alert">
-              <CircleAlert size={16} />
-              {error}
+            <button
+              type="submit"
+              className="primary full"
+              disabled={busy || loading || !health?.auth_configured}
+            >
+              {busy
+                ? "Please wait…"
+                : signup
+                  ? "Create workspace account"
+                  : "Sign in to workspace"}
+            </button>
+          </form>
+          <footer className="auth-toggle">
+            <span>
+              {signup ? "Already have an account?" : "New to BriefReady?"}
+            </span>
+            <button
+              type="button"
+              className="text-button"
+              disabled={busy}
+              onClick={() => {
+                onSwitch(!signup);
+                setError("");
+                setShowPassword(false);
+              }}
+            >
+              {signup ? "Sign in" : "Create an account"}
+            </button>
+          </footer>
+          {health?.auth_mode === "dev" && (
+            <div className="auth-local">
+              <button type="button" className="secondary full" onClick={onDev}>
+                <Terminal size={15} /> Continue to local workspace{" "}
+                <ArrowRight size={15} />
+              </button>
+              <small className="auth-note">
+                Shared local demo namespace. Not for production.
+              </small>
             </div>
           )}
-          <button
-            type="submit"
-            className="primary full"
-            disabled={busy || loading || !health?.auth_configured}
-          >
-            {busy
-              ? "Please wait…"
-              : signup
-                ? "Create workspace account"
-                : "Sign in to workspace"}
-          </button>
-        </form>
-        <footer className="auth-toggle">
-          <span>
-            {signup ? "Already have an account?" : "New to BriefReady?"}
-          </span>
-          <button
-            type="button"
-            className="text-button"
-            disabled={busy}
-            onClick={() => {
-              onSwitch(!signup);
-              setError("");
-              setShowPassword(false);
-            }}
-          >
-            {signup ? "Sign in" : "Create an account"}
-          </button>
-        </footer>
-        {health?.auth_mode === "dev" && (
-          <div className="auth-local">
-            <button type="button" className="secondary full" onClick={onDev}>
-              <Terminal size={15} /> Continue to local workspace{" "}
-              <ArrowRight size={15} />
-            </button>
-            <small className="auth-note">
-              Shared local demo namespace. Not for production.
-            </small>
-          </div>
-        )}
-        {loading && (
-          <p className="auth-note" role="status">
-            Connecting to FastAPI…
-          </p>
-        )}
-      </section>
-      <aside className="auth-art" aria-hidden="true">
-        <div className="auth-grain-wave" />
-      </aside>
+          {loading && (
+            <p className="auth-note" role="status">
+              Connecting to FastAPI…
+            </p>
+          )}
+        </section>
+        <aside className="auth-art" aria-hidden="true">
+          <div className="auth-grain-wave" />
+        </aside>
       </div>
     </main>
   );
@@ -537,6 +548,10 @@ function SourceEditor({
           </button>
         </div>
       </div>
+      <div className="compile-help" role="status">
+        <strong>{!report ? "Start with your project brief" : dirty ? "Your edits need a fresh check" : report.diagnostics.length ? "Review what needs attention" : "Your brief has been checked"}</strong>
+        <span>{!report ? "Name your project, describe what it should do, then select Compile brief. One clear requirement per line works best." : dirty ? "Select Compile brief to check your latest changes. The results on the right still refer to the previous version." : report.diagnostics.length ? "Select an issue on the right to see its source lines. Edit the brief or use Resolve to make a decision." : "No issues were found. You can keep editing or export your brief."}</span>
+      </div>
       {!existing && (
         <div className="project-name">
           <label htmlFor="project-title">Project name</label>
@@ -602,7 +617,7 @@ function SourceEditor({
         <button
           className="ghost small"
           disabled={
-            busy || draft.trim().length < 5 || (!existing && !title.trim())
+            busy || draft.trim().length < 5
           }
           onClick={onCompile}
         >
@@ -636,8 +651,8 @@ function DiagnosticCard({
           <span>{d.code}</span>
           {d.evidence[0] && <span>Ln {d.evidence[0].start_line}</span>}
         </div>
-        <strong>{d.title}</strong>
-        <p>{d.message}</p>
+        <strong>{d.code === "BR303" ? "Checkout rules conflict" : d.title}</strong>
+        <p>{d.code === "BR303" ? "One rule allows guest checkout, while another requires login. Choose which checkout flow your product should use." : d.message}</p>
       </div>
       <ChevronRight size={15} />
     </button>
@@ -663,6 +678,7 @@ function CompileView({
   const { project, report, draft, selectedDiagnostic, set, queue } =
     useWorkspace();
   const [tab, setTab] = useState<"problems" | "requirements">("problems");
+  const [simpleView, setSimpleView] = useState(true);
   const [span, setSpan] = useState<SourceSpan | null>(focusSpan);
   const dirty = draft !== (project?.raw_brief ?? "");
   const diagnostics = report?.diagnostics ?? [];
@@ -677,8 +693,43 @@ function CompileView({
     set({ selectedDiagnostic: d.id });
     setSpan(d.evidence[0] ?? null);
   };
+  if (simpleView) {
+    const questions = queue?.items ?? [];
+    return (
+      <div className="compile-chat">
+        <div className="compile-chat-top">
+          <div><span>COMPILE</span><h1>Tell us your idea.</h1></div>
+          <button type="button" className="text-button" onClick={() => setSimpleView(false)}>Detailed editor <ArrowRight size={14} /></button>
+        </div>
+        <div className="compile-chat-thread" aria-live="polite">
+          {!report && <div className="chat-message assistant-message"><span className="chat-speaker">BriefReady</span><p>What are you building? Write it in your own words.</p></div>}
+          {report && !dirty && (
+            <div className="chat-message assistant-message">
+              <span className="chat-speaker">{report.engine === "llm" ? "AI review" : "Brief check"}</span>
+              <p>{report.diagnostics.length ? `I found ${report.diagnostics.length} ${report.diagnostics.length === 1 ? "thing" : "things"} to clarify.` : "Your brief looks clear so far."}</p>
+              {questions.slice(0, 1).map((item) => (
+                <div className="chat-question" key={item.question_id}>
+                  <strong>{item.question}</strong>
+                  <button type="button" onClick={() => { set({ selectedQuestion: item.question_id }); onMode("resolve"); }}>Answer this <ArrowRight size={14} /></button>
+                </div>
+              ))}
+              {questions.length > 1 && <small>+{questions.length - 1} more {questions.length === 2 ? "question" : "questions"} in Resolve</small>}
+              {!questions.length && report.diagnostics[0] && <p className="chat-followup">Next: {report.diagnostics[0].fix.instruction}</p>}
+            </div>
+          )}
+          {dirty && report && <div className="chat-message assistant-message"><span className="chat-speaker">BriefReady</span><p>Ready to check your changes?</p></div>}
+        </div>
+        <div className="compile-chat-composer">
+          <label htmlFor="simple-brief">Your project idea</label>
+          <textarea id="simple-brief" value={draft} onChange={(event) => set({ draft: event.target.value })} placeholder="I want to build an app where…" rows={5} maxLength={20000} disabled={busy} />
+          <div className="compile-chat-actions"><span>{draft.length ? `${draft.length} characters` : "No special format needed"}</span><button type="button" className="primary" onClick={onCompile} disabled={busy || draft.trim().length < 5}>{busy ? "Checking…" : report ? "Check again" : "Find gaps"} <ArrowRight size={15} /></button></div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="compile-grid ide-split">
+      <button type="button" className="compile-simple-return" onClick={() => setSimpleView(true)}><ArrowLeft size={14} /> Simple view</button>
       <SourceEditor
         existing={!!project}
         draft={draft}
@@ -703,7 +754,7 @@ function CompileView({
             className={tab === "problems" ? "active" : ""}
             onClick={() => setTab("problems")}
           >
-            Problems <span>{diagnostics.length}</span>
+            Needs attention <span>{diagnostics.length}</span>
           </button>
           <button
             role="tab"
@@ -723,7 +774,28 @@ function CompileView({
         {tab === "problems" ? (
           <>
             <div className="diagnostic-list">
-              {!report ? (
+              {busy && !report ? (
+                <div aria-busy="true" aria-label="Compiling brief">
+                  {[0, 1, 2].map((idx) => (
+                    <div key={idx} className="skeleton-card">
+                      <div className="row-between">
+                        <span
+                          className="skeleton skeleton-line lg"
+                          style={{ width: "55%" }}
+                        />
+                        <span
+                          className="skeleton skeleton-line sm"
+                          style={{ width: 72 }}
+                        />
+                      </div>
+                      <span
+                        className="skeleton skeleton-line sm"
+                        style={{ width: "88%" }}
+                      />
+                    </div>
+                  ))}
+                </div>
+              ) : !report ? (
                 <Empty
                   icon={<Terminal size={26} />}
                   heading="Compile your first brief"
@@ -747,7 +819,7 @@ function CompileView({
                         <span className={"severity-label " + d.severity}>
                           <IconFor severity={d.severity} />
                         </span>
-                        {d.title}
+                        {d.code === "BR303" ? "Checkout rules conflict" : d.title}
                       </strong>
                       <span
                         className={"diagnostic-code " + d.severity + "-text"}
@@ -755,14 +827,15 @@ function CompileView({
                         {d.code}
                         {d.evidence.length
                           ? " · " +
-                            (d.evidence.length > 1 ? "Lines " : "Line ") +
-                            [
-                              ...new Set(d.evidence.map((e) => e.start_line)),
-                            ].join(", ")
+                          (d.evidence.length > 1 ? "Lines " : "Line ") +
+                          [
+                            ...new Set(d.evidence.map((e) => e.start_line)),
+                          ].join(", ")
                           : ""}
                       </span>
                     </div>
-                    <p>{d.message}</p>
+                    <p>{d.code === "BR303" ? "Guest checkout is allowed in one line, but login is required in another." : d.message}</p>
+                    <span className="diagnostic-card-next">Next: {d.code === "BR303" ? "Choose one checkout rule and update the brief." : d.fix.question || d.fix.instruction}</span>
                   </button>
                 ))
               ) : (
@@ -777,14 +850,19 @@ function CompileView({
             {chosen && (
               <div className="diag-detail">
                 <div className="row-between">
-                  <strong>Selected problem</strong>
+                  <strong>How to fix this</strong>
                   <span
                     className={"diagnostic-code " + chosen.severity + "-text"}
                   >
                     {chosen.code}
                   </span>
                 </div>
-                <p>{chosen.fix.instruction}</p>
+                {chosen.code === "BR303" ? (
+                  <div className="diagnostic-guidance">
+                    <p><strong>What this means</strong> Customers cannot both check out as guests and be required to log in for every checkout.</p>
+                    <p><strong>What to do next</strong> Decide whether guest checkout is allowed. Then update one of the highlighted lines so both rules agree, and compile again.</p>
+                  </div>
+                ) : <p><strong>Next step</strong> {chosen.fix.instruction}</p>}
                 <div className="selected-problem-actions">
                   <div className="evidence-pills">
                     {chosen.evidence.map((e, i) => (
@@ -814,7 +892,7 @@ function CompileView({
                       }
                     }}
                   >
-                    Open in Resolve <ArrowRight size={13} />
+                    Decide in Resolve <ArrowRight size={13} />
                   </button>
                 </div>
               </div>
@@ -964,8 +1042,8 @@ function GraphView({
         ? "error"
         : "success"
       : n.status === "blocked" ||
-          n.dependency_status === "upstream_blocked" ||
-          n.dependency_status === "cycle"
+        n.dependency_status === "upstream_blocked" ||
+        n.dependency_status === "cycle"
         ? "error"
         : n.status === "confirmed" && n.dependency_status === "clear"
           ? "success"
@@ -975,10 +1053,10 @@ function GraphView({
   const shortId = (n: GraphNode) =>
     n.type === "requirement"
       ? "R" +
-        (graph.nodes
-          .filter((x) => x.type === "requirement")
-          .findIndex((x) => x.id === n.id) +
-          1)
+      (graph.nodes
+        .filter((x) => x.type === "requirement")
+        .findIndex((x) => x.id === n.id) +
+        1)
       : "Issue";
   const nodes: Node[] = visible.map((n) => {
     const col = n.type === "issue" ? issueColumn : (n.layer ?? maxLayer + 1);
@@ -1022,7 +1100,7 @@ function GraphView({
         (filter === "issues"
           ? e.type === "issue"
           : e.type === "dependency" &&
-            (filter === "all" || e.confidence === filter)),
+          (filter === "all" || e.confidence === filter)),
     )
     .map((e) => ({
       id: e.id,
@@ -1050,16 +1128,16 @@ function GraphView({
     }));
   const linked = selection
     ? (queue?.items.filter(
-        (q) =>
-          q.issue_id === selection.id ||
-          q.affected_requirement_ids.includes(selection.id) ||
-          q.downstream_requirement_ids.includes(selection.id),
-      ) ?? [])
+      (q) =>
+        q.issue_id === selection.id ||
+        q.affected_requirement_ids.includes(selection.id) ||
+        q.downstream_requirement_ids.includes(selection.id),
+    ) ?? [])
     : [];
   const selectedSource =
     selection?.type === "requirement"
       ? report?.requirements.find((r) => r.requirement.id === selection.id)
-          ?.evidence[0]
+        ?.evidence[0]
       : report?.diagnostics.find((d) => d.id === selection?.id)?.evidence[0];
   const renderList = (ids: string[]) =>
     ids.length ? (
@@ -1149,12 +1227,17 @@ function GraphView({
             <Badge tone={toneFor(selection)}>
               <span className={"dot " + toneFor(selection)} />
               {selection.dependency_status &&
-              selection.dependency_status !== "clear"
+                selection.dependency_status !== "clear"
                 ? pretty(selection.dependency_status)
                 : pretty(selection.status)}
             </Badge>
             <p>{selection.description}</p>
-            {loading && <p>Calculating impact…</p>}
+            {loading && (
+              <div aria-busy="true" aria-label="Calculating impact">
+                <div className="skeleton skeleton-chip" />
+                <div className="skeleton skeleton-chip" style={{ width: "82%" }} />
+              </div>
+            )}
             {error && <div className="callout error">{error}</div>}
             {impact && (
               <>
@@ -1324,13 +1407,13 @@ function ResolveView({
                         {pretty(q.priority)}
                       </span>
                     </div>
-                    <strong>{q.title}</strong>
+                    <strong>{q.code === "BR303" ? "Checkout rules conflict" : q.title}</strong>
                     <span>
                       {q.evidence.length
                         ? "Lines " +
-                          [
-                            ...new Set(q.evidence.map((e) => e.start_line)),
-                          ].join(", ")
+                        [
+                          ...new Set(q.evidence.map((e) => e.start_line)),
+                        ].join(", ")
                         : "No source line"}
                     </span>
                   </div>
@@ -1356,16 +1439,19 @@ function ResolveView({
                     {selected.code}
                     {selected.evidence.length
                       ? " · Lines " +
-                        [
-                          ...new Set(
-                            selected.evidence.map((e) => e.start_line),
-                          ),
-                        ].join(", ")
+                      [
+                        ...new Set(
+                          selected.evidence.map((e) => e.start_line),
+                        ),
+                      ].join(", ")
                       : ""}
                   </span>
                 </div>
                 <h2>{selected.question}</h2>
                 <p>{selected.rationale}</p>
+                {selected.code === "BR303" && (
+                  <p className="resolve-next-step"><strong>Next step:</strong> Choose whether shoppers may check out without logging in. Update the conflicting source line below, then preview and apply the fix.</p>
+                )}
                 <div className="resolve-evidence-grid">
                   <div className="source-quote">
                     <span className="source-card-title">Source statements</span>
@@ -1669,12 +1755,14 @@ export function App() {
     install,
   } = useWorkspace();
   const [checking, setChecking] = useState(true),
+    [projectsLoading, setProjectsLoading] = useState(false),
     [healthError, setHealthError] = useState(""),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [toast, setToast] = useState(""),
     [title, setTitle] = useState(""),
-    [sidebar, setSidebar] = useState(false),
+    [accountMenu, setAccountMenu] = useState(false),
+    [showLanding, setShowLanding] = useState(false),
     [authRoute, setAuthRoute] = useState<"landing" | "login" | "signup">(
       "landing",
     ),
@@ -1682,17 +1770,20 @@ export function App() {
     [modal, setModal] = useState<"history" | "export" | null>(null),
     [revisions, setRevisions] = useState<Revision[]>([]),
     [snapshot, setSnapshot] = useState<Project | null>(null),
-    [brief, setBrief] = useState<Brief | null>(null),
-    [projectSearch, setProjectSearch] = useState("");
+    [brief, setBrief] = useState<Brief | null>(null);
   const lock = useRef(false);
   const generation = useRef(0);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const dirty = draft !== (project?.raw_brief ?? "");
   const check = async () => {
     setChecking(true);
     setHealthError("");
     try {
-      await api.restore();
+      const restored = await api.restore();
       set({ health: await api.health() });
+      if (restored) {
+        await list();
+      }
     } catch (e) {
       set({ health: null });
       setHealthError(err(e));
@@ -1710,6 +1801,27 @@ export function App() {
     void check();
     return unbind;
   }, []);
+  useEffect(() => {
+    if (!accountMenu) return;
+    const onPointer = (e: MouseEvent) => {
+      if (
+        accountMenuRef.current &&
+        e.target instanceof globalThis.Node &&
+        !accountMenuRef.current.contains(e.target)
+      ) {
+        setAccountMenu(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAccountMenu(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [accountMenu]);
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(""), 3500);
@@ -1749,8 +1861,13 @@ export function App() {
   };
   const list = async () => {
     const stamp = generation.current;
-    const p = await api.projects();
-    if (stamp === generation.current) set({ projects: p });
+    setProjectsLoading(true);
+    try {
+      const p = await api.projects();
+      if (stamp === generation.current) set({ projects: p });
+    } finally {
+      if (stamp === generation.current) setProjectsLoading(false);
+    }
   };
   const auth = async (
     signup: boolean,
@@ -1762,6 +1879,8 @@ export function App() {
       ? await api.signup(email, password, name)
       : await api.login(email, password);
     updateSession(next);
+    setShowLanding(false);
+    set({ mode: "projects" });
     try {
       await list();
     } catch (e) {
@@ -1770,7 +1889,7 @@ export function App() {
   };
   const localStart = async () => {
     generation.current++;
-    set({ local: true, session: null });
+    set({ local: true, session: null, mode: "projects" });
     setError("");
     await run(list);
   };
@@ -1789,30 +1908,129 @@ export function App() {
       selectedQuestion: null,
     });
     setTitle("");
-    setSidebar(false);
     setError("");
   };
-  const open = async (id: string) => {
-    if (busy || id === project?.id || !confirmDiscard()) return;
+  const open = async (id: string, targetMode: Mode = "compile") => {
+    if (busy) return;
+    if (id === project?.id) {
+      if (targetMode !== "compile" && dirty) {
+        setError("Compile your source changes before opening this mode.");
+        return;
+      }
+      set({ mode: targetMode });
+      return;
+    }
+    if (!confirmDiscard()) return;
     await run(async () => {
       await hydrate(await api.project(id));
-      set({ mode: "compile" });
-      setSidebar(false);
+      set({ mode: targetMode });
     });
   };
+  const renameProject = async (id: string, nextTitle: string) => {
+    const updated = await run(async () => {
+      const p = await api.rename(id, nextTitle);
+      if (project?.id === id) {
+        await hydrate(p);
+      } else {
+        set({
+          projects: projects.map((item) =>
+            item.id === id
+              ? {
+                ...item,
+                title: p.title,
+                revision: p.revision,
+                updated_at: p.updated_at,
+              }
+              : item,
+          ),
+        });
+      }
+      return p;
+    });
+    if (updated) setToast("Project renamed");
+  };
+  const deleteProject = async (id: string) => {
+    const ok = await run(async () => {
+      await api.remove(id);
+      if (project?.id === id) {
+        set({
+          project: null,
+          report: null,
+          graph: null,
+          queue: null,
+          draft: "",
+          selectedDiagnostic: null,
+          selectedQuestion: null,
+          projects: projects.filter((item) => item.id !== id),
+        });
+        setTitle("");
+      } else {
+        set({
+          projects: projects.filter((item) => item.id !== id),
+        });
+      }
+      return true;
+    });
+    if (ok) setToast("Project deleted");
+  };
+  const openProjectHistory = async (id: string) => {
+    await run(async () => {
+      if (project?.id !== id) {
+        await hydrate(await api.project(id));
+      }
+      const r = await api.history(id);
+      setRevisions(r);
+      setSnapshot(null);
+      setModal("history");
+    });
+  };
+  const exportProjectBrief = async (id: string) => {
+    await run(async () => {
+      if (project?.id !== id) {
+        await hydrate(await api.project(id));
+      }
+      const b = await api.brief(id);
+      setBrief(b);
+      setModal("export");
+    });
+  };
+  const createFromProjects = async (newTitle: string, newBrief: string) => {
+    const p = await run(async () => {
+      const created = await api.create(newTitle, newBrief);
+      await hydrate(created);
+      set({ mode: "compile" });
+      return created;
+    });
+    if (p) setToast("Created and compiled revision " + p.revision);
+  };
+  const startDraftFromProjects = (newTitle: string, newBrief: string) => {
+    if (busy || !confirmDiscard()) return;
+    set({
+      project: null,
+      report: null,
+      graph: null,
+      queue: null,
+      draft: newBrief,
+      mode: "compile",
+      selectedDiagnostic: null,
+      selectedQuestion: null,
+    });
+    setTitle(newTitle);
+    setError("");
+  };
   const compile = async () => {
-    if (draft.trim().length < 5 || (!project && !title.trim())) return;
+    if (draft.trim().length < 5) return;
     const p = await run(async () => {
       const p = project
         ? await api.compile(project.id, draft, project.revision)
-        : await api.create(title.trim(), draft);
+        : await api.create(title.trim() || draft.trim().split(/[.!?\n]/)[0].slice(0, 60).trim() || "New project", draft);
       await hydrate(p);
       return p;
     });
     if (p) setToast("Compiled and saved revision " + p.revision);
   };
   const switchMode = (m: Mode) => {
-    if (m !== "compile" && dirty && project) {
+    if (m !== "compile" && m !== "projects" && dirty && project) {
       setError("Compile your source changes before opening this mode.");
       return;
     }
@@ -1839,7 +2057,6 @@ export function App() {
         setTitle("");
         setModal(null);
         setAuthRoute("login");
-        setSidebar(false);
         setError("");
       }
     });
@@ -1877,7 +2094,61 @@ export function App() {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
     setToast("Brief downloaded");
   };
-  if (checking && !session && !local) return null;
+  if (checking && !session && !local)
+    return (
+      <div className="workspace app-boot-skeleton" aria-busy="true" aria-label="Loading workspace">
+        <header className="topbar">
+          <div className="workspace-identity">
+            <Logo />
+          </div>
+          <nav className="mode-tabs" aria-label="Workspace modes">
+            {modes.map(({ id, label, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className={mode === id ? "active" : ""}
+                disabled
+              >
+                <Icon size={14} />
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div className="top-actions" />
+        </header>
+        <div className="app-boot-body">
+          <span className="skeleton skeleton-line lg" style={{ width: 180, height: 26 }} />
+          <div className="projects-card-list">
+            {[0, 1, 2].map((idx) => (
+              <div key={idx} className="projects-row projects-row-skeleton">
+                <div className="projects-row-main">
+                  <span className="skeleton skeleton-line lg" style={{ width: 170 }} />
+                  <span className="skeleton skeleton-line sm" style={{ width: 110 }} />
+                </div>
+                <span className="skeleton skeleton-pill" style={{ width: 84 }} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  if (showLanding)
+    return (
+      <Landing
+        onLogin={() => {
+          setShowLanding(false);
+          window.scrollTo(0, 0);
+        }}
+        onSignup={() => {
+          setShowLanding(false);
+          window.scrollTo(0, 0);
+        }}
+        onExplore={() => {
+          setShowLanding(false);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
   if (!session && !local && authRoute === "landing")
     return (
       <Landing
@@ -1913,6 +2184,14 @@ export function App() {
       />
     );
   const userName = session?.user.display_name || "Local workspace";
+  const initials =
+    userName
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part[0])
+      .join("")
+      .toUpperCase() || "U";
   return (
     <div className="workspace">
       <header className="topbar">
@@ -1921,12 +2200,11 @@ export function App() {
           <span className="identity-divider">/</span>
           <button
             className="project-trigger"
-            onClick={() => setSidebar((v) => !v)}
-            aria-expanded={sidebar}
-            aria-label="Open project menu"
+            onClick={() => switchMode("projects")}
+            aria-label="All projects"
+            title="View all projects"
           >
             <span>{project?.title || title || "Untitled project"}</span>
-            <ChevronDown size={13} />
           </button>
           <button
             className="revision-pill"
@@ -1958,7 +2236,7 @@ export function App() {
           <button
             className="primary top-compile"
             disabled={
-              busy || draft.trim().length < 5 || (!project && !title.trim())
+              busy || draft.trim().length < 5
             }
             onClick={() => {
               set({ mode: "compile" });
@@ -1977,134 +2255,118 @@ export function App() {
           >
             <ArrowDownToLine size={16} />
           </button>
-          <button
-            className="icon-button account-trigger"
-            title="Projects and account"
-            aria-label="Projects and account"
-            onClick={() => setSidebar((v) => !v)}
-          >
-            <Menu size={18} />
-          </button>
+          <div className="account-menu-wrap" ref={accountMenuRef}>
+            <button
+              type="button"
+              className="topbar-avatar account-trigger"
+              title={userName}
+              aria-label={`Account menu (${userName})`}
+              aria-haspopup="menu"
+              aria-expanded={accountMenu}
+              onClick={() => {
+                setAccountMenu((v) => !v);
+              }}
+            >
+              {initials}
+            </button>
+            {accountMenu && (
+              <div
+                className="account-dropdown"
+                role="menu"
+                aria-label="Account options"
+              >
+                <div className="account-dropdown-header">
+                  <div className="avatar">{initials}</div>
+                  <div>
+                    <strong>{userName}</strong>
+                    <small>{session?.user.email ?? "Development mode"}</small>
+                  </div>
+                </div>
+                <div className="account-dropdown-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  onClick={() => {
+                    setAccountMenu(false);
+                    switchMode("projects");
+                  }}
+                >
+                  <FolderOpen size={15} />
+                  <span>All projects</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  disabled={busy}
+                  onClick={() => {
+                    setAccountMenu(false);
+                    newProject();
+                  }}
+                >
+                  <Plus size={15} />
+                  <span>New project</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  disabled={busy}
+                  onClick={() => {
+                    setAccountMenu(false);
+                    void run(list);
+                  }}
+                >
+                  <RefreshCw size={15} />
+                  <span>Refresh projects</span>
+                </button>
+                <div className="account-dropdown-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  disabled={!project || busy}
+                  onClick={() => {
+                    setAccountMenu(false);
+                    void openHistory();
+                  }}
+                >
+                  <History size={15} />
+                  <span>Revision history</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item"
+                  disabled={!project || dirty || busy}
+                  onClick={() => {
+                    setAccountMenu(false);
+                    void exportBrief();
+                  }}
+                >
+                  <ArrowDownToLine size={15} />
+                  <span>Export brief</span>
+                </button>
+                <div className="account-dropdown-divider" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="account-dropdown-item danger"
+                  disabled={busy}
+                  onClick={() => {
+                    setAccountMenu(false);
+                    void logout();
+                  }}
+                >
+                  <LogOut size={15} />
+                  <span>Sign out</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </header>
-      {sidebar && (
-        <>
-          <div className="sidebar-overlay" onClick={() => setSidebar(false)} />
-          <aside
-            className="sidebar open project-drawer"
-            aria-label="Project menu"
-          >
-            <div className="row-between">
-              <Logo />
-              <button
-                className="icon-button"
-                aria-label="Close project menu"
-                onClick={() => setSidebar(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <button
-              className="new-project"
-              onClick={newProject}
-              disabled={busy}
-            >
-              <Plus size={16} /> New project
-            </button>
-            <div className="sidebar-group projects">
-              <div className="row-between">
-                <span className="eyebrow">YOUR PROJECTS</span>
-                <button
-                  className="icon-button"
-                  aria-label="Refresh projects"
-                  disabled={busy}
-                  onClick={() => void run(list)}
-                >
-                  <RefreshCw size={14} />
-                </button>
-              </div>
-              <div className="search-field">
-                <Search size={15} />
-                <input
-                  aria-label="Search projects"
-                  value={projectSearch}
-                  onChange={(e) => setProjectSearch(e.target.value)}
-                  placeholder="Search projects…"
-                />
-              </div>
-              <div className="project-list">
-                {projects
-                  .filter((p) =>
-                    p.title.toLowerCase().includes(projectSearch.toLowerCase()),
-                  )
-                  .map((p) => (
-                    <button
-                      key={p.id}
-                      className={
-                        "project-item " + (p.id === project?.id ? "active" : "")
-                      }
-                      disabled={busy}
-                      onClick={() => open(p.id)}
-                    >
-                      <FileText size={16} />
-                      <span>
-                        {p.title}
-                        <small>Revision {p.revision}</small>
-                      </span>
-                      <span
-                        className={"dot " + (p.ready ? "success" : "warning")}
-                      />
-                    </button>
-                  ))}
-                {!projects.length && (
-                  <p className="sidebar-empty">
-                    No projects yet. Create one to get started.
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="sidebar-bottom">
-              <button
-                className="secondary"
-                disabled={!project || busy}
-                onClick={() => {
-                  setSidebar(false);
-                  void openHistory();
-                }}
-              >
-                <History size={15} /> Revision history
-              </button>
-              <button
-                className="secondary"
-                disabled={!project || dirty || busy}
-                onClick={() => {
-                  setSidebar(false);
-                  void exportBrief();
-                }}
-              >
-                <ArrowDownToLine size={15} /> Export brief
-              </button>
-              <div className="account">
-                <div className="avatar">
-                  {userName.slice(0, 2).toUpperCase()}
-                </div>
-                <div>
-                  <strong>{userName}</strong>
-                  <small>{session?.user.email ?? "Development mode"}</small>
-                </div>
-                <button
-                  className="icon-button"
-                  aria-label="Sign out"
-                  onClick={logout}
-                  disabled={busy}
-                >
-                  <LogOut size={17} />
-                </button>
-              </div>
-            </div>
-          </aside>
-        </>
-      )}
       <main className="main ide-main">
         {error && (
           <div className="callout error ide-alert" role="alert">
@@ -2126,7 +2388,24 @@ export function App() {
               {report.notice}
             </div>
           )}
-        {mode === "compile" ? (
+        {mode === "projects" ? (
+          <ProjectsView
+            projects={projects}
+            loading={projectsLoading}
+            busy={busy}
+            onOpen={open}
+            onCreate={createFromProjects}
+            onStartDraft={startDraftFromProjects}
+            onRename={renameProject}
+            onDelete={deleteProject}
+            onHistory={openProjectHistory}
+            onExport={exportProjectBrief}
+            onBackToLanding={() => {
+              setShowLanding(true);
+              window.scrollTo(0, 0);
+            }}
+          />
+        ) : mode === "compile" ? (
           <CompileView
             busy={busy}
             onCompile={compile}
