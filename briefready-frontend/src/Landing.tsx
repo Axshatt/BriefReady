@@ -16,6 +16,10 @@ import {
   Workflow,
   Wrench,
 } from "lucide-react";
+import {
+  CrowdCanvas,
+  DEFAULT_CROWD_SPRITE,
+} from "./components/ui/skiper39";
 
 type Props = {
   onLogin: () => void;
@@ -636,18 +640,40 @@ export function Landing({ onLogin, onSignup, onExplore }: Props) {
         </div>
       </section>
 
-      <footer className="landing-footer">
-        <Brand />
-        <nav>
-          <a href="#compile">Compile</a>
-          <a href="#graph">Graph</a>
-          <a href="#resolve">Resolve</a>
-          <button onClick={onLogin}>Login</button>
-          <button onClick={onSignup}>Sign up</button>
-        </nav>
-        <span>
-          <Terminal size={13} /> Python Rules Engine
-        </span>
+      <footer className="landing-footer-shell">
+        <div className="landing-footer-crowd" aria-hidden="true">
+          <CrowdCanvas
+            src={DEFAULT_CROWD_SPRITE}
+            rows={15}
+            cols={7}
+            className="landing-crowd-canvas"
+          />
+          <div className="landing-footer-fade" />
+        </div>
+        <div className="landing-footer">
+          <Brand />
+          <nav>
+            <a href="#compile">Compile</a>
+            <a href="#graph">Graph</a>
+            <a href="#resolve">Resolve</a>
+            <button onClick={onLogin}>Login</button>
+            <button onClick={onSignup}>Sign up</button>
+          </nav>
+          <span>
+            <Terminal size={13} /> Python Rules Engine
+          </span>
+        </div>
+        <div className="landing-footer-credit">
+          Illustrations by{" "}
+          <a
+            href="https://www.openpeeps.com/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Open Peeps
+          </a>{" "}
+          · Crowd Canvas via Skiper UI
+        </div>
       </footer>
     </div>
   );

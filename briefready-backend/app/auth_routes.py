@@ -13,6 +13,13 @@ from .auth_service import AuthService,InvalidCredentials,InvalidToken
 router=APIRouter(prefix='/api/v1/auth',tags=['Authentication'])
 bearer=HTTPBearer(auto_error=False,scheme_name='AccessJWT')
 DEV_OWNER='legacy-dev'
+REFRESH_COOKIE='briefready_refresh'
+
+
+def set_refresh_cookie(request:Request,response:Response,token:str)->None:
+    response.set_cookie(REFRESH_COOKIE,token,max_age=request.app.state.settings.refresh_token_days*86400,
+        httponly=True,secure=request.url.hostname not in ('localhost','127.0.0.1'),
+        samesite='strict',path='/api/v1/auth')
 
 
 @dataclass(frozen=True)
@@ -88,6 +95,7 @@ async def signup(body:SignupInput,request:Request,response:Response):
         result=await service.signup(body)
     except DuplicateEmail:
         raise HTTPException(status_code=409,detail='An account with this email already exists.')
+    set_refresh_cookie(request,response,result.refresh_token)
     no_cache(response)
     return result
 
@@ -103,18 +111,23 @@ async def login(body:LoginInput,request:Request,response:Response):
         result=await service.login(body)
     except InvalidCredentials:
         raise HTTPException(status_code=401,detail='Invalid email or password.',headers={'WWW-Authenticate':'Bearer'})
+    set_refresh_cookie(request,response,result.refresh_token)
     no_cache(response)
     return result
 
 
 @router.post('/refresh',response_model=AuthTokens)
-async def refresh(body:RefreshInput,request:Request,response:Response):
+async def refresh(request:Request,response:Response,body:RefreshInput|None=None):
     service=service_for(request)
     await request.app.state.auth_limiter.check('refresh:'+ip_key(request),30)
     try:
-        result=await service.refresh(body.refresh_token.get_secret_value())
+        token=(body.refresh_token.get_secret_value() if body else None) or request.cookies.get(REFRESH_COOKIE)
+        if not token:
+            raise InvalidToken
+        result=await service.refresh(token)
     except InvalidToken:
         raise unauthorized()
+    set_refresh_cookie(request,response,result.refresh_token)
     no_cache(response)
     return result
 
@@ -132,4 +145,6 @@ async def logout(request:Request,principal:Principal=Depends(require_principal))
     if principal.session is None:
         raise unauthorized()
     await service_for(request).logout(principal.session)
-    return Response(status_code=204,headers={'Cache-Control':'no-store'})
+    response=Response(status_code=204,headers={'Cache-Control':'no-store'})
+    response.delete_cookie(REFRESH_COOKIE,path='/api/v1/auth')
+    return response

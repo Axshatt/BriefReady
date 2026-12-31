@@ -70,7 +70,7 @@ class AuthFlowTests(unittest.TestCase):
         self.repo=TestAuthRepository()
         self.settings=Settings(db_path=str(Path(self.temp.name)/'projects.db'),auth_mode='required',jwt_secret=SECRET,analysis_mode='rules')
         self.app=create_app(self.settings,auth_repository=self.repo)
-        self.client=TestClient(self.app);self.client.__enter__()
+        self.client=TestClient(self.app,base_url='http://localhost');self.client.__enter__()
 
     def tearDown(self):
         self.client.__exit__(None,None,None);self.temp.cleanup()
@@ -131,6 +131,18 @@ class AuthFlowTests(unittest.TestCase):
         self.assertEqual(self.client.get(AUTH+'/me',headers=self.headers(b)).status_code,401)
         self.assertEqual(self.client.get(AUTH+'/me',headers=self.headers(a)).status_code,401)
         self.assertEqual(self.client.post(AUTH+'/refresh',json={'refresh_token':b['refresh_token']}).status_code,401)
+
+    def test_cookie_restores_session_and_logout_clears_it(self):
+        a=self.signup()
+        cookie=self.client.cookies.get('briefready_refresh')
+        self.assertTrue(cookie)
+        restored=self.client.post(AUTH+'/refresh')
+        self.assertEqual(restored.status_code,200,restored.text)
+        self.assertNotEqual(restored.json()['refresh_token'],cookie)
+        self.assertEqual(self.client.get(AUTH+'/me',headers=self.headers(restored.json())).status_code,200)
+        self.assertEqual(self.client.post(AUTH+'/logout',headers=self.headers(restored.json())).status_code,204)
+        self.assertIsNone(self.client.cookies.get('briefready_refresh'))
+        self.assertEqual(self.client.post(AUTH+'/refresh').status_code,401)
 
     def test_reject_tampered_expired_and_wrong_claims(self):
         a=self.signup()

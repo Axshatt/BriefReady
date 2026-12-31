@@ -1687,6 +1687,7 @@ export function App() {
     setChecking(true);
     setHealthError("");
     try {
+      await api.restore();
       set({ health: await api.health() });
     } catch (e) {
       set({ health: null });
@@ -1872,6 +1873,7 @@ export function App() {
     setTimeout(() => URL.revokeObjectURL(href), 1000);
     setToast("Brief downloaded");
   };
+  if (checking && !session && !local) return null;
   if (!session && !local && authRoute === "landing")
     return (
       <Landing
