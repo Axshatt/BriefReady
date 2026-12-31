@@ -4986,6 +4986,24 @@ td small {
 .spin {
   animation: briefready-spin 0.8s linear infinite;
 }
+.action-loading {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1100;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 15px;
+  border: 1px solid #52525b;
+  border-radius: 12px;
+  background: #26262c;
+  color: #f2f2f5;
+  box-shadow: 0 10px 30px #0006;
+  font-size: 13px;
+  font-weight: 600;
+  pointer-events: none;
+}
 .danger-btn {
   display: inline-flex;
   align-items: center;

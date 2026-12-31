@@ -30,6 +30,7 @@ import {
   History,
   Info,
   Layers3,
+  Loader2,
   LogOut,
   Plus,
   RefreshCw,
@@ -131,6 +132,24 @@ function Badge({
 }
 const err = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Please retry.";
+const pageStateKey = "briefready-page-state";
+type PageState = {
+  mode: Mode;
+  projectId: string | null;
+  draft: string;
+  title: string;
+  local: boolean;
+  showLanding: boolean;
+  authRoute: "landing" | "login" | "signup";
+};
+function savedPageState(): PageState | null {
+  try {
+    const value = sessionStorage.getItem(pageStateKey);
+    return value ? JSON.parse(value) as PageState : null;
+  } catch {
+    return null;
+  }
+}
 function Empty({
   icon,
   heading,
@@ -398,7 +417,7 @@ function AuthScreen({
               disabled={busy || loading || !health?.auth_configured}
             >
               {busy
-                ? "Please wait…"
+                ? <><Loader2 size={16} className="spin" aria-hidden="true" /> Please wait…</>
                 : signup
                   ? "Create workspace account"
                   : "Sign in to workspace"}
@@ -1758,6 +1777,7 @@ export function App() {
     [projectsLoading, setProjectsLoading] = useState(false),
     [healthError, setHealthError] = useState(""),
     [busy, setBusy] = useState(false),
+    [showActionLoading, setShowActionLoading] = useState(false),
     [error, setError] = useState(""),
     [toast, setToast] = useState(""),
     [title, setTitle] = useState(""),
@@ -1773,21 +1793,50 @@ export function App() {
     [brief, setBrief] = useState<Brief | null>(null);
   const lock = useRef(false);
   const generation = useRef(0);
+  const pageRestored = useRef(false);
+  const checkStarted = useRef(false);
+  const actionFromNavbar = useRef(false);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const dirty = draft !== (project?.raw_brief ?? "");
   const check = async () => {
     setChecking(true);
     setHealthError("");
     try {
+      const saved = savedPageState();
       const restored = await api.restore();
-      set({ health: await api.health() });
-      if (restored) {
+      const nextHealth = await api.health();
+      set({ health: nextHealth });
+      const restoreLocal = !restored && saved?.local && nextHealth.auth_mode === "dev";
+      if (restoreLocal) set({ local: true });
+      if (restored || restoreLocal) {
         await list();
+        if (saved?.projectId) {
+          try {
+            await hydrate(await api.project(saved.projectId));
+          } catch {
+            // The project may have been deleted since this tab was last loaded.
+          }
+        }
+        if (saved) {
+          set({ mode: saved.mode === "projects" || saved.projectId ? saved.mode : "projects" });
+          if (saved.projectId && useWorkspace.getState().project?.id === saved.projectId) {
+            set({ draft: saved.draft });
+            setTitle(saved.title);
+          } else if (!saved.projectId && saved.mode === "compile") {
+            set({ mode: "compile", draft: saved.draft });
+            setTitle(saved.title);
+          }
+          setShowLanding(saved.showLanding);
+        }
+      } else if (saved) {
+        setShowLanding(saved.showLanding);
+        setAuthRoute(saved.authRoute);
       }
     } catch (e) {
       set({ health: null });
       setHealthError(err(e));
     } finally {
+      pageRestored.current = true;
       setChecking(false);
     }
   };
@@ -1798,9 +1847,28 @@ export function App() {
         clear();
       } else set({ session: next, local: false });
     });
-    void check();
+    if (!checkStarted.current) {
+      checkStarted.current = true;
+      void check();
+    }
     return unbind;
   }, []);
+  useEffect(() => {
+    if (!pageRestored.current) return;
+    sessionStorage.setItem(pageStateKey, JSON.stringify({
+      mode, projectId: project?.id ?? null, draft, title, local,
+      showLanding, authRoute,
+    } satisfies PageState));
+  }, [mode, project?.id, draft, title, local, showLanding, authRoute, checking]);
+  useEffect(() => {
+    if (!busy) {
+      setShowActionLoading(false);
+      return;
+    }
+    if (actionFromNavbar.current) return;
+    const timer = window.setTimeout(() => setShowActionLoading(true), 180);
+    return () => window.clearTimeout(timer);
+  }, [busy]);
   useEffect(() => {
     if (!accountMenu) return;
     const onPointer = (e: MouseEvent) => {
@@ -2041,7 +2109,10 @@ export function App() {
     const handler = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "Enter" && mode === "compile") {
         e.preventDefault();
-        if (!busy) void compile();
+        if (!busy) {
+          actionFromNavbar.current = false;
+          void compile();
+        }
       }
     };
     window.addEventListener("keydown", handler);
@@ -2193,7 +2264,15 @@ export function App() {
       .join("")
       .toUpperCase() || "U";
   return (
-    <div className="workspace">
+    <div className="workspace" onClickCapture={(event) => {
+      actionFromNavbar.current = !!(event.target as HTMLElement).closest(".topbar");
+    }}>
+      {showActionLoading && (
+        <div className="action-loading" role="status" aria-live="polite">
+          <Loader2 size={18} className="spin" aria-hidden="true" />
+          <span>Working…</span>
+        </div>
+      )}
       <header className="topbar">
         <div className="workspace-identity">
           <Logo />

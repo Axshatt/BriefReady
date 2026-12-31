@@ -1,41 +1,43 @@
-# BriefReady
+<div align="center">
+  <img src="briefready-frontend/public/favicon-large.png" alt="BriefReady icon" width="76" />
+  <h1>BriefReady</h1>
+  <p><strong>Every brief. Compiled before code.</strong></p>
+  <p>Find gaps, map dependencies, and validate fixes before development begins.</p>
+  <p><a href="#quick-start">Quick start</a> · <a href="#the-workflow">The workflow</a> · <a href="#documentation">Documentation</a></p>
+</div>
 
-A rule-first requirements analysis workspace. BriefReady compiles informal project briefs into source-linked diagnostics, maps explicit and inferred dependencies, and validates user-approved corrections before saving a new revision.
+![BriefReady landing page](docs/images/briefready-landing.png)
 
-## Current status
+> The landing page screenshot includes an illustrative workspace preview. Analysis in the app comes from the FastAPI service.
 
-- **Backend (v0.4):** FastAPI/Python, deterministic compiler, graph and resolution engines, SQLite revision history, and custom Supabase PostgreSQL authentication with bcrypt and JWT access tokens.
-- **Frontend:** React/TypeScript/Vite workspace with Compile, Graph, Resolve, sign-in/sign-up, project navigation, revision history, and Markdown export. All analysis results are fetched from the FastAPI service. The landing page, auth screens, and all three mode layouts use the supplied Google Stitch design export and shared graphite design system.
-- Optional LLM analysis is disabled by default.
+## What BriefReady does
 
-## Repository structure
+| Mode | Purpose |
+| --- | --- |
+| **Compile** | Turn a plain-language brief into requirements, source-linked errors and warnings, and a readiness score. |
+| **Graph** | Explore explicit and inferred dependencies, cycles, blockers, and downstream impact. |
+| **Resolve** | Review questions, record decisions, preview source edits, and validate fixes before saving. |
 
-```text
-briefready-backend/    FastAPI service, SQL migrations, tests and documentation
-briefready-frontend/   React frontend and package configuration
-```
+Projects have revision history and Markdown export. The Python rules engine works without an AI key; optional hybrid analysis adds LLM review alongside deterministic checks.
 
-## Run the backend locally
+## Quick start
+
+You need **Python 3.11+** and **Node.js with npm**. Use two terminals.
+
+### Backend
 
 ```bash
 cd briefready-backend
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 cp .env.example .env
-# Configure your private environment using the authentication guide.
-python -m uvicorn app.main:app --reload
+BRIEFREADY_AUTH_MODE=dev python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Open `http://127.0.0.1:8000/docs` for the API documentation. For strictly local, unauthenticated development only, opt in to `BRIEFREADY_AUTH_MODE=dev`.
+This starts a local shared demo workspace. For account-based access, follow the [authentication setup](briefready-backend/docs/authentication.md) and use the default required mode.
 
-See [backend setup](briefready-backend/README.md), [authentication setup](briefready-backend/docs/authentication.md), [Compile Mode](briefready-backend/docs/compile-mode.md), and [Graph and Resolve](briefready-backend/docs/graph-resolve.md).
-
-Run the backend tests from `briefready-backend` with `python -m unittest discover -s tests -v`.
-
-## Run the frontend locally
-
-In a second terminal:
+### Frontend
 
 ```bash
 cd briefready-frontend
@@ -43,18 +45,69 @@ npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The Vite development server proxies API requests to `http://127.0.0.1:8000` by default.
+Open **[http://127.0.0.1:5173](http://127.0.0.1:5173)**. Choose **Explore workspace**, then **Continue to local workspace** if prompted.
 
-For a strictly local demo without Supabase, start the backend with:
+### Try it
 
-```bash
-BRIEFREADY_AUTH_MODE=dev python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Create a project or draft, enter a short brief, and run **Compile**. Use **Graph** to inspect dependencies and **Resolve** to work through findings. Export the brief or revisit a previous revision when you are done.
+
+## The workflow
+
+```text
+Plain-language brief
+        │
+        ▼
+     Compile ──► Requirements + source-linked diagnostics
+        │
+        ├──────► Graph: dependencies, cycles, impact
+        │
+        └──────► Resolve: decisions, preview, validated edits
+                            │
+                            ▼
+                    Saved revision + Markdown export
 ```
 
-Select **Continue to local workspace** on the sign-in screen. Use **Load sample**, then **Compile brief**. Graph visualizes actual dependencies, while Resolve supports recording decisions, previewing exact edits, and validating fixes. Authenticated sessions remain in memory; refreshing the page requires signing in again.
+The rules engine checks for vague criteria, missing decisions, duplicate statements, direct conflicts, and dependency cycles. The readiness score helps triage findings; it does not prove that a specification is complete. Recording an answer is distinct from fixing source text. Validated source edits are rechecked before they are saved.
 
-Run `npm run build` in the frontend directory to type-check and produce a production bundle. For production, configure `VITE_API_URL` or an equivalent same-origin reverse proxy, set the backend CORS origins appropriately, and keep authenticated mode required.
+## How it is built
 
-## Security
+| Layer | Stack |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Zustand, React Flow |
+| API and analysis | FastAPI, Python rules engine, optional hybrid LLM analysis |
+| Project storage | SQLite with revision history |
+| Account storage | Supabase PostgreSQL for authenticated deployments |
 
-Do not commit `.env`, private API keys, signing secrets, database URLs, certificates, or local databases. The included `.env.example` files contain configuration placeholders only. Live Supabase credentials and a database migration are required before using authenticated mode.
+The frontend fetches diagnostics, graphs, impact reports, and fix validation from the API. In local development, Vite proxies `/api` and `/health` to FastAPI at `127.0.0.1:8000`.
+
+## Repository map
+
+```text
+briefready-frontend/   React application and workspace
+briefready-backend/    FastAPI service, analysis engines, migrations, tests
+docs/images/           README screenshot
+```
+
+## Verify the project
+
+```bash
+# From briefready-frontend
+npm run build
+
+# From briefready-backend
+python -m unittest discover -s tests -v
+```
+
+The frontend command type-checks and builds the production bundle. The backend tests do not require a live AI provider.
+
+## Documentation
+
+- [Frontend setup](briefready-frontend/README.md)
+- [Backend setup and API reference](briefready-backend/README.md)
+- [Authentication and Supabase setup](briefready-backend/docs/authentication.md)
+- [Compiler diagnostics and fix previews](briefready-backend/docs/compile-mode.md)
+- [Graph and Resolve workflows](briefready-backend/docs/graph-resolve.md)
+
+## Deployment notes
+
+Authentication is required by default. Keep JWT secrets, database credentials, and LLM keys in the backend environment. Never commit a populated `.env` file or put secrets in frontend variables. For separate frontend and API deployments, set `VITE_API_URL` and the backend CORS origins. Optional hybrid mode sends submitted brief text to the configured model provider; the default rules mode makes no LLM request.
