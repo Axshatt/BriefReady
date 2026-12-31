@@ -5155,7 +5155,7 @@ html body, html body * { font-family: "Helvetica Neue", Helvetica, Arial, sans-s
 .auth-brand {color:#111318;font-size:17px;align-self:center}
 .auth-shell {width:min(100%,1080px);min-height:610px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.02fr);gap:8px;padding:8px;border-radius:16px;background:#fff;box-shadow:0 28px 80px #15151b14}
 .auth-card {position:relative;width:auto;max-width:none;min-width:0;border:0;border-radius:12px;background:#fff;color:#111318;padding:clamp(28px,3.4vw,48px);gap:18px;justify-content:center}
-.auth-back {position:absolute;top:22px;left:clamp(28px,3.4vw,48px);display:inline-flex;align-items:center;gap:7px;padding:9px 0;border:0;background:transparent;color:#60636b;font-size:13px;cursor:pointer}
+.auth-back {position:static;align-self:flex-start;display:inline-flex;align-items:center;gap:7px;margin-bottom:20px;padding:9px 0;border:0;background:transparent;color:#60636b;font-size:13px;cursor:pointer}
 .auth-back:hover {color:#151822}
 .auth-back:focus-visible {outline:2px solid #343746;outline-offset:4px;border-radius:4px}
 .auth-header {gap:10px;margin-bottom:12px}
