@@ -274,4 +274,5 @@ class SupabaseProjectRepository:
                 raise ProjectNotFound(project_id)
 
     def ping(self) -> None:
-        return None
+        with self.connection() as conn:
+            conn.execute("SELECT 1 FROM briefready_private.projects LIMIT 1").fetchone()
