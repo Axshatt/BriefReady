@@ -13,7 +13,6 @@ import {
   ArrowUpRight,
   Bell,
   BookOpen,
-  Braces,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -109,7 +108,7 @@ const IconFor = ({
 function Logo() {
   return (
     <div className="brand" aria-label="BriefReady">
-      <Braces size={24} strokeWidth={2.4} aria-hidden="true" />
+      <img src="/brand-icon.png" alt="" className="app-logo-image" />
       <span>BriefReady</span>
     </div>
   );
@@ -274,9 +273,10 @@ function AuthScreen({
         aria-label="BriefReady home"
         onClick={onBack}
       >
-        <Braces size={20} strokeWidth={2.5} aria-hidden="true" />
+        <img src="/brand-icon.png" alt="" className="app-logo-image" />
         <span>BriefReady</span>
       </button>
+      <div className="auth-shell">
       <section className="auth-card" aria-labelledby="auth-heading">
         <header className="auth-header">
           <span className="auth-eyebrow">
@@ -427,6 +427,10 @@ function AuthScreen({
           </p>
         )}
       </section>
+      <aside className="auth-art" aria-hidden="true">
+        <div className="auth-grain-wave" />
+      </aside>
+      </div>
     </main>
   );
 }

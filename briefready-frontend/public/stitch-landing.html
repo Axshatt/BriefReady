@@ -1,0 +1,2102 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BriefReady — Compile your project brief before code begins</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'graphite-950': '#0E0E10',
+        'graphite-850': '#232327',
+        'graphite-700': '#3E3E45',
+        'graphite-500': '#63636E',
+        'graphite-350': '#9A9AA6',
+        'graphite-200': '#C9C9D2',
+        'graphite-50': '#F2F2F5',
+        'primary': '#F2F2F5',
+        'on-primary': '#0E0E10',
+        'primary-container': '#C9C9D2',
+        'on-primary-container': '#0E0E10',
+        'secondary': '#C9C9D2',
+        'on-secondary': '#0E0E10',
+        'secondary-container': '#3E3E45',
+        'on-secondary-container': '#F2F2F5',
+        'background': '#0E0E10',
+        'on-background': '#F2F2F5',
+        'surface': '#0E0E10',
+        'surface-container-lowest': '#0E0E10',
+        'surface-container-low': '#232327',
+        'surface-container': '#232327',
+        'surface-container-high': '#3E3E45',
+        'surface-container-highest': '#3E3E45',
+        'on-surface': '#F2F2F5',
+        'on-surface-variant': '#9A9AA6',
+        'outline': '#63636E',
+        'outline-variant': '#3E3E45',
+        'error': '#FF9A90',
+        'on-error': '#0E0E10',
+        'error-container': '#232327',
+        'on-error-container': '#FF9A90',
+        'warning': '#E9C46A',
+        'on-warning': '#0E0E10',
+        'warning-container': '#232327',
+        'on-warning-container': '#E9C46A',
+        'success': '#8FD9B6',
+        'on-success': '#0E0E10',
+        'success-container': '#232327',
+        'on-success-container': '#8FD9B6',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+      },
+      fontFamily: {
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Commissioner"', 'sans-serif'],
+        'body': ['"Commissioner"', 'sans-serif'],
+        'label': ['"Commissioner"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+        'eyebrow': ['"Source Code Pro"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['26px', { lineHeight: '32px', letterSpacing: '-0.6px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'title-sm': ['14px', { lineHeight: '20px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'body-md': ['13px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '600' }],
+        'eyebrow': ['12px', { lineHeight: '16px', letterSpacing: '3.5px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'panel-focus': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'panel-focus': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'panel-focus': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Commissioner:wght@500;600;700&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
+
+    .skyline-backdrop {
+      background:
+        radial-gradient(ellipse 80% 55% at 50% 0%, rgba(201, 201, 210, 0.14) 0%, rgba(62, 62, 69, 0.08) 45%, rgba(14, 14, 16, 0) 78%),
+        linear-gradient(180deg, #1A1A1F 0%, #141418 42%, #0E0E10 100%);
+    }
+
+    .perspective-stage {
+      perspective: 1200px;
+    }
+
+    .dashboard-tilt {
+      transform-origin: 50% 65%;
+      transform: rotateX(var(--tilt-deg, 10deg)) scale(var(--tilt-scale, 0.97)) translateY(var(--tilt-y, 8px));
+      transition: transform 180ms cubic-bezier(0.2, 0, 0, 1);
+      will-change: transform;
+    }
+
+    @keyframes dash-panel-in {
+      0% { opacity: 0; transform: translateY(6px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+    .dash-panel-enter {
+      animation: dash-panel-in 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes dash-bar-grow {
+      0% { transform: scaleY(0.15); opacity: 0.4; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+    .chart-bar-fill {
+      transform-origin: bottom center;
+      animation: dash-bar-grow 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+      transition: height 420ms cubic-bezier(0.16, 1, 0.3, 1), background-color 200ms ease-out;
+    }
+    .chart-bar:nth-child(1) .chart-bar-fill { animation-delay: 40ms; }
+    .chart-bar:nth-child(2) .chart-bar-fill { animation-delay: 90ms; }
+    .chart-bar:nth-child(3) .chart-bar-fill { animation-delay: 140ms; }
+    .chart-bar:nth-child(4) .chart-bar-fill { animation-delay: 190ms; }
+    .chart-bar:nth-child(5) .chart-bar-fill { animation-delay: 240ms; }
+    .chart-bar:nth-child(6) .chart-bar-fill { animation-delay: 290ms; }
+
+    @keyframes dash-live-pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.35); }
+    }
+    .dash-live-dot {
+      animation: dash-live-pulse 2.2s ease-in-out infinite;
+    }
+
+    @keyframes dash-scan-sweep {
+      0% { transform: translateX(-100%); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateX(300%); opacity: 0; }
+    }
+    .dash-scan-active {
+      animation: dash-scan-sweep 700ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes skyline-marquee {
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
+    }
+    .skyline-marquee-track {
+      animation: skyline-marquee 28s linear infinite;
+    }
+    .skyline-marquee-track:hover {
+      animation-play-state: paused;
+    }
+    .blur-highlight-seg {
+      transition: filter 480ms cubic-bezier(0.2, 0, 0, 1), opacity 220ms ease-out;
+    }
+    .blur-highlight-root:not(.is-revealed) .blur-highlight-seg {
+      filter: blur(6px);
+      opacity: 0.35;
+    }
+    .blur-highlight-mark {
+      position: relative;
+      display: inline;
+      background: transparent;
+      color: #F2F2F5;
+      padding: 1px 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 1;
+      transition: color 260ms ease-out, opacity 200ms ease-out;
+    }
+    .blur-highlight-mark::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 6px;
+      background-color: #F2F2F5;
+      transform: scaleX(0);
+      transform-origin: left center;
+      transition: transform 420ms cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: -1;
+    }
+    .blur-highlight-root.is-revealed .blur-highlight-mark {
+      color: #0E0E10;
+      background-color: #F2F2F5;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+    .blur-highlight-root.is-revealed .blur-highlight-mark::before {
+      transform: scaleX(1);
+    }
+    .blur-highlight-root.has-hover-focus .blur-highlight-seg {
+      opacity: 0.35;
+    }
+    .blur-highlight-root.has-hover-focus .blur-highlight-mark.is-hovered {
+      opacity: 1;
+    }
+    .site-header-pill {
+      max-width: 64rem;
+      padding: 0.5rem 1rem;
+      transition:
+        max-width 420ms cubic-bezier(0.16, 1, 0.3, 1),
+        padding 420ms cubic-bezier(0.16, 1, 0.3, 1),
+        background-color 320ms ease,
+        border-color 320ms ease,
+        box-shadow 320ms ease;
+      will-change: max-width, padding;
+    }
+    .site-header-pill.is-compact {
+      max-width: 48rem;
+      padding: 0.375rem 0.875rem;
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    }
+    .curved-sheet {
+      border-radius: 44px;
+      overflow: hidden;
+    }
+    @media (min-width: 640px) {
+      .curved-sheet {
+        border-radius: 56px;
+      }
+    }
+    .btn-shadow-primary {
+      box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.72), 0 2px 10px 0 rgba(242, 242, 245, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+      transition: box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease;
+    }
+    .btn-shadow-primary:hover {
+      box-shadow: 0 12px 28px -4px rgba(0, 0, 0, 0.82), 0 4px 14px 0 rgba(242, 242, 245, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .btn-shadow-secondary {
+      box-shadow: 0 8px 22px -4px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease, border-color 200ms ease;
+    }
+    .btn-shadow-secondary:hover {
+      box-shadow: 0 12px 26px -4px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+    .btn-shadow-dark {
+      box-shadow: 0 10px 24px -6px rgba(14, 14, 16, 0.35), 0 3px 8px -2px rgba(14, 14, 16, 0.2);
+      transition: box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease;
+    }
+    .btn-shadow-dark:hover {
+      box-shadow: 0 14px 28px -6px rgba(14, 14, 16, 0.45), 0 4px 10px -2px rgba(14, 14, 16, 0.25);
+    }
+    .btn-shadow-light {
+      box-shadow: 0 6px 18px -4px rgba(14, 14, 16, 0.14), 0 2px 6px -1px rgba(14, 14, 16, 0.08);
+      transition: box-shadow 200ms cubic-bezier(0.2, 0, 0, 1), background-color 200ms ease;
+    }
+    .btn-shadow-light:hover {
+      box-shadow: 0 10px 22px -4px rgba(14, 14, 16, 0.2), 0 3px 8px -1px rgba(14, 14, 16, 0.1);
+    }
+    .ghost-type-caret {
+      display: inline-block;
+      width: 2.5px;
+      height: 0.92em;
+      margin-left: 3px;
+      vertical-align: -0.1em;
+      border-radius: 9999px;
+      background-color: #F2F2F5;
+    }
+    .ghost-type-caret.is-blinking {
+      animation: ghost-caret-blink 1.05s steps(1, end) infinite;
+    }
+    @keyframes ghost-caret-blink {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+    .ghost-type-ghost {
+      color: #F2F2F5;
+      opacity: 0.38;
+      transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .ghost-type-ghost.is-accepted {
+      opacity: 1;
+    }
+    .ghost-type-ghost.is-selecting {
+      background-color: rgba(242, 242, 245, 0.16);
+      border-radius: 4px;
+      opacity: 0.85;
+    }
+    .ghost-type-tab {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 0.5rem;
+      padding: 0.15rem 0.5rem;
+      vertical-align: middle;
+      border-radius: 6px;
+      border: 1px solid #3E3E45;
+      background-color: #232327;
+      color: #C9C9D2;
+      font-family: 'Source Code Pro', monospace;
+      font-size: 12px;
+      line-height: 1.3;
+      letter-spacing: 0.02em;
+      box-shadow: 0 2px 0 #0E0E10;
+      transition: transform 120ms ease, opacity 180ms ease, background-color 150ms ease, color 150ms ease;
+    }
+    .ghost-type-tab.is-pressed {
+      transform: translateY(1.5px) scale(0.95);
+      background-color: #F2F2F5;
+      color: #0E0E10;
+      border-color: #F2F2F5;
+    }
+    .ghost-type-tab.is-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .cursor-text-stage {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cursor-text-box {
+      border-color: transparent;
+      background-color: transparent;
+      transition: border-color 220ms ease, background-color 220ms ease;
+    }
+    .cursor-text-stage:hover .cursor-text-box,
+    .cursor-text-stage:focus-within .cursor-text-box {
+      border-color: #63636E;
+      background-color: #1A1A1E;
+    }
+    .cursor-text-handle {
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 180ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cursor-text-stage:hover .cursor-text-handle,
+    .cursor-text-stage:focus-within .cursor-text-handle {
+      opacity: 1;
+      transform: scale(1);
+    }
+    @keyframes cursor-drift-a {
+      0%, 100% { transform: translate(0px, 0px); }
+      50% { transform: translate(6px, -5px); }
+    }
+    @keyframes cursor-drift-b {
+      0%, 100% { transform: translate(0px, 0px); }
+      50% { transform: translate(-7px, 5px); }
+    }
+    @keyframes cursor-drift-c {
+      0%, 100% { transform: translate(0px, 0px); }
+      50% { transform: translate(5px, 6px); }
+    }
+    .cursor-float-a,
+    .cursor-float-b,
+    .cursor-float-c {
+      opacity: 0;
+      transform: translateY(6px) scale(0.92);
+      transition: opacity 220ms ease, transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .cursor-text-stage:hover .cursor-float-a,
+    .cursor-text-stage:focus-within .cursor-float-a {
+      opacity: 1;
+      animation: cursor-drift-a 4.2s ease-in-out infinite;
+    }
+    .cursor-text-stage:hover .cursor-float-b,
+    .cursor-text-stage:focus-within .cursor-float-b {
+      opacity: 1;
+      animation: cursor-drift-b 4.8s ease-in-out infinite;
+    }
+    .cursor-text-stage:hover .cursor-float-c,
+    .cursor-text-stage:focus-within .cursor-float-c {
+      opacity: 1;
+      animation: cursor-drift-c 5.2s ease-in-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .skyline-marquee-track, .dash-live-dot, .chart-bar-fill, .dash-panel-enter, .dash-scan-active, .ghost-type-caret.is-blinking, .cursor-float-a, .cursor-float-b, .cursor-float-c { animation: none; }
+      .dashboard-tilt { transform: none; }
+      .blur-highlight-seg, .blur-highlight-mark, .blur-highlight-mark::before, .chart-bar-fill, .site-header-pill, .btn-shadow-primary, .btn-shadow-secondary, .btn-shadow-dark, .btn-shadow-light, .ghost-type-ghost, .ghost-type-tab { transition: none; }
+    }
+  </style>
+  <link rel="icon" type="image/png" href="/favicon-large.png">
+  <style>.briefready-logo-image{display:block;object-fit:contain;flex-shrink:0}</style>
+<link rel="apple-touch-icon" href="/brand-icon.png"><meta property="og:image" content="/brand-icon.png"><style>
+html body, html body *:not(.material-symbols-outlined) {font-family:"Helvetica Neue",Helvetica,Arial,sans-serif!important;font-weight:700!important;letter-spacing:-0.04em!important;line-height:1!important}
+#folderfloat-root {min-width:280px;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:visible}
+</style>
+<style>
+.feature-orbit-section{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(circle at 50% 68%,#222227 0,#101013 38%,#0e0e10 70%);padding:110px 24px 70px;text-align:center;color:#f2f2f5}
+.feature-orbit-stars{position:absolute;inset:0;opacity:.35;pointer-events:none;background-image:radial-gradient(#b6b6c0 1px,transparent 1px);background-size:137px 127px;background-position:17px 42px}
+.feature-orbit-copy{position:relative;z-index:2;max-width:1100px;margin:auto}
+.feature-orbit-eyebrow{font-size:12px;color:#9a9aa6;letter-spacing:.16em!important;margin-bottom:24px}
+.feature-orbit-copy h2{margin:0;font-size:clamp(27px,6vw,82px);letter-spacing:-.04em;line-height:1!important}
+.feature-orbit-copy h2 span{display:block;white-space:nowrap}.feature-orbit-copy h2 span+span{color:#85858c}
+.feature-orbit-copy>p:last-child{margin:28px auto 0;max-width:520px;color:#a6a6ae;font-size:16px;line-height:1.4!important}
+.feature-orbit-stage{position:relative;width:min(100%,760px);height:700px;margin:25px auto 0;--orbit-radius:270px}
+.feature-orbit-ring{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:1px solid #77778355;border-radius:50%;pointer-events:none;mask-image:linear-gradient(to bottom,#000 0%,#000 38%,transparent 72%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 38%,transparent 72%)}.feature-orbit-ring-outer{width:600px;height:600px}.feature-orbit-ring-inner{width:380px;height:380px;border-color:#7777833d}
+.feature-orbit-center{position:absolute;z-index:2;top:50%;left:50%;transform:translate(-50%,-50%);width:210px;height:210px;display:grid;place-items:center;border-radius:44px;background:radial-gradient(circle,#313137,#17171b 72%);box-shadow:0 0 85px #b8b8c122}.feature-orbit-center img{width:190px;height:190px;object-fit:contain;filter:drop-shadow(0 18px 22px #0008)}
+.feature-orbit-rotor{position:absolute;inset:0;animation:feature-orbit-clockwise 36s linear infinite}.feature-orbit-rotor:hover,.feature-orbit-rotor:focus-within{animation-play-state:paused}.feature-orbit-rotor:hover .feature-orbit-item>span,.feature-orbit-rotor:focus-within .feature-orbit-item>span{animation-play-state:paused}
+.feature-orbit-item{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(var(--angle)) translateY(calc(-1 * var(--orbit-radius)));text-decoration:none;color:#f2f2f5}.feature-orbit-item>span{display:flex;flex-direction:column;align-items:center;gap:7px;animation:feature-orbit-counter 36s linear infinite;transform:rotate(var(--anti-angle))}.feature-orbit-item i{width:76px;height:76px;display:grid;place-items:center;border-radius:23px;background:linear-gradient(145deg,#f8f8fc,#d8d8e1);color:#25252c;font-size:38px!important;box-shadow:0 16px 34px #0008}.feature-orbit-item:nth-child(2n) i{background:linear-gradient(145deg,#d9e9ff,#a9c4eb)}.feature-orbit-item:nth-child(3n) i{background:linear-gradient(145deg,#ddf6e9,#a8dfc1)}.feature-orbit-item b{white-space:nowrap;padding:8px 13px;border:1px solid #56565f;background:#252529;color:#f2f2f5;border-radius:999px;font-size:13px}.feature-orbit-item:hover i,.feature-orbit-item:focus-visible i{outline:3px solid #fff;outline-offset:3px}
+@keyframes feature-orbit-clockwise{to{transform:rotate(360deg)}}@keyframes feature-orbit-counter{to{transform:rotate(calc(var(--anti-angle) - 360deg))}}
+@media(max-width:700px){.feature-orbit-section{padding:72px 14px 45px}.feature-orbit-copy>p:last-child{font-size:14px}.feature-orbit-stage{height:480px;--orbit-radius:170px}.feature-orbit-ring-outer{width:390px;height:390px}.feature-orbit-ring-inner{width:250px;height:250px}.feature-orbit-center{width:138px;height:138px;border-radius:30px}.feature-orbit-center img{width:128px;height:128px}.feature-orbit-item i{width:49px;height:49px;border-radius:15px;font-size:26px!important}.feature-orbit-item b{font-size:10px;padding:6px 8px}}
+@media(max-width:440px){.feature-orbit-stage{height:390px;--orbit-radius:132px}.feature-orbit-ring-outer{width:300px;height:300px}.feature-orbit-ring-inner{width:205px;height:205px}.feature-orbit-center{width:112px;height:112px}.feature-orbit-center img{width:100px;height:100px}.feature-orbit-item i{width:42px;height:42px;font-size:23px!important}.feature-orbit-item b{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.feature-orbit-rotor,.feature-orbit-item>span{animation:none!important}}
+</style>
+<style>
+/* The feature illustration uses a fading upper arc around the unframed logo. */
+.feature-orbit-section{background:radial-gradient(ellipse at 50% 75%,#252529 0%,#101013 38%,#0e0e10 70%)}
+.feature-orbit-stage{width:min(100%,1050px);height:670px;margin-top:45px}
+.feature-orbit-ring{top:78%;mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 83%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 45%,transparent 83%)}
+.feature-orbit-ring-outer{width:930px;height:930px}.feature-orbit-ring-inner{width:670px;height:670px}
+.feature-orbit-center{top:78%;width:480px;height:480px;border-radius:0;background:none;box-shadow:none}
+.feature-orbit-center img{width:480px;height:480px;filter:drop-shadow(0 22px 28px #0008)}
+.feature-orbit-rotor{position:absolute;inset:0;animation:none}
+.feature-orbit-item{top:0;left:0;transform:translate(-50%,-50%);will-change:left,top,opacity}
+.feature-orbit-item>span{animation:none;transform:none}
+@media(max-width:700px){.feature-orbit-stage{height:490px}.feature-orbit-ring-outer{width:610px;height:610px}.feature-orbit-ring-inner{width:430px;height:430px}.feature-orbit-center,.feature-orbit-center img{width:260px;height:260px}}
+@media(max-width:440px){.feature-orbit-stage{height:390px}.feature-orbit-ring-outer{width:450px;height:450px}.feature-orbit-ring-inner{width:330px;height:330px}.feature-orbit-center,.feature-orbit-center img{width:200px;height:200px}}
+</style>
+<style>
+.faq-section{background:#f2f2f5;color:#0e0e10;padding:105px 24px 120px}
+.faq-layout{max-width:1140px;margin:auto;display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(44px,5.5vw,80px);align-items:start}
+.faq-intro>p:first-child{font-size:14px;color:#747478;letter-spacing:.08em!important;margin:8px 0 28px}
+.faq-intro h2{margin:0;font-size:clamp(58px,6vw,88px);letter-spacing:-.04em!important;line-height:.95!important}
+.faq-intro h2 span{display:block}.faq-intro h2 span+span{color:#949498}
+.faq-intro>p:last-child{max-width:400px;color:#66666b;font-size:17px;line-height:1.45!important;margin-top:30px}
+.faq-list{display:flex;flex-direction:column;gap:12px}
+.faq-card{background:#fff;border:1px solid #dedee0;border-radius:24px;box-shadow:0 8px 24px #00000005;overflow:hidden}
+.faq-question{width:100%;border:0;background:transparent;color:#0e0e10;padding:24px 26px;display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:left;cursor:pointer;font-size:18px;line-height:1.2!important}
+.faq-toggle{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:50%;background:#f0f0f0;font-size:26px;line-height:1!important}
+.faq-answer{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .35s ease,opacity .3s ease}
+.faq-answer>div{overflow:hidden}.faq-answer p{margin:0 26px 0;color:#66666b;font-size:16px;line-height:1.5!important;transition:margin .35s ease}
+.faq-card.is-open .faq-answer{grid-template-rows:1fr;opacity:1}.faq-card.is-open .faq-answer p{margin-bottom:26px}
+.faq-toggle{position:relative;transition:transform .32s cubic-bezier(.2,.8,.2,1)}.faq-toggle::before,.faq-toggle::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:2px;border-radius:2px;background:#0e0e10;transform:translate(-50%,-50%)}.faq-toggle::after{transform:translate(-50%,-50%) rotate(90deg)}.faq-card.is-open .faq-toggle{transform:rotate(45deg)}
+.faq-question:focus-visible{outline:3px solid #63636e;outline-offset:-5px;border-radius:24px}
+@media(max-width:800px){.faq-section{padding:72px 18px}.faq-layout{grid-template-columns:1fr;gap:38px}.faq-intro h2{font-size:clamp(58px,13vw,90px)}.faq-intro>p:last-child{font-size:17px}.faq-question{font-size:17px;padding:20px}.faq-answer p{margin-inline:20px;font-size:15px}.faq-toggle{width:36px;height:36px;flex-basis:36px}}
+@media(prefers-reduced-motion:reduce){.faq-answer,.faq-answer p{transition:none}}
+</style>
+<style>
+#features > div > div:first-child,#engine > div > div:first-child{max-width:none}
+#features h2,#engine h2,#pricing h2{font-size:clamp(58px,6vw,88px)!important;line-height:.95!important;letter-spacing:-.04em!important}
+#features h2 span,#engine h2 span,#pricing h2 span{white-space:nowrap}
+@media(max-width:700px){#features h2,#engine h2,#pricing h2{font-size:clamp(32px,8vw,48px)!important}#features h2 span,#engine h2 span,#pricing h2 span{white-space:normal}}
+</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-primary selection:text-on-primary">
+  <div class="min-h-[1024px] flex flex-col bg-surface text-on-surface overflow-x-clip" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Sticky Morphing Navigation Bar -->
+    <div class="sticky top-0 z-40 h-0 w-full overflow-visible">
+      <div class="w-full px-4 pt-3 sm:px-6 sm:pt-4">
+        <header id="site-header" class="site-header-pill mx-auto flex items-center justify-between rounded-full border border-outline-variant bg-surface-container-low/95 backdrop-blur-md">
+          <a href="#top" class="inline-flex items-center gap-2 rounded-full px-2 py-1 text-on-surface focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <img src="/brand-icon.png" alt="" class="briefready-logo-image" width="56" height="56">
+            <span data-design-text-token="title-sm" class="font-title text-title-sm font-semibold tracking-tight text-on-surface">BriefReady</span>
+          </a>
+
+          <nav aria-label="Primary navigation" class="hidden items-center gap-1 md:flex">
+            <a href="../compile-mode/CompileMode.html" class="rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Compile</span>
+            </a>
+            <a href="../graph-mode/GraphMode.html" class="rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Graph</span>
+            </a>
+            <a href="../resolve-mode/ResolveMode.html" class="rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Resolve</span>
+            </a>
+            <a href="#pricing" class="rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-md">Pricing</span>
+            </a>
+            <a href="#faq" class="rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:bg-surface-container-high hover:text-on-surface transition-colors duration-state-change">
+              <span data-design-text-token="label-md">FAQ</span>
+            </a>
+          </nav>
+
+          <div class="flex items-center gap-2">
+            <a href="../login/Login.html" class="hidden md:inline-flex rounded-full px-3.5 py-1.5 font-label text-label-md text-secondary hover:text-on-surface transition-colors duration-state-change">
+              Sign in
+            </a>
+            <button type="button" data-open-trial data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="btn-shadow-primary hidden md:inline-flex items-center justify-center gap-sm px-5 py-2.5 rounded-full bg-primary text-on-primary font-title text-title-sm hover:bg-secondary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+              <span data-design-text-token="title-sm">Try BriefReady free</span>
+            </button>
+            <button id="mobile-menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" class="btn-shadow-secondary inline-flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant bg-surface-container text-on-surface md:hidden">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">menu</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- Mobile Menu Drawer -->
+        <div id="mobile-drawer" hidden class="mx-auto mt-2 max-w-md rounded-md border border-outline-variant bg-surface-container p-3 md:hidden">
+          <div class="flex flex-col gap-1">
+            <a href="../compile-mode/CompileMode.html" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">Compile</a>
+            <a href="../graph-mode/GraphMode.html" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">Graph</a>
+            <a href="../resolve-mode/ResolveMode.html" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">Resolve</a>
+            <a href="#pricing" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">Pricing</a>
+            <a href="#faq" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">FAQ</a>
+            <a href="../login/Login.html" class="rounded-sm px-3 py-2 font-label text-label-md text-on-surface hover:bg-surface-container-high">Sign in</a>
+            <button type="button" data-open-trial class="btn-shadow-primary mt-2 w-full rounded-full bg-primary px-5 py-3 font-title text-title-sm text-on-primary">
+              Try BriefReady free
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Atmospheric Skyline Hero + Tilted Interactive Dashboard -->
+    <section id="top" class="skyline-backdrop relative w-full overflow-hidden pt-20">
+      <!-- Volumetric Graphite Cloud Silhouettes -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-12 mx-auto max-w-7xl opacity-35">
+        <svg viewBox="0 0 1200 280" fill="none" class="w-full h-auto">
+          <defs>
+            <filter id="graphite-cloud-blur" x="-20%" y="-20%" width="140%" height="140%">
+              <feGaussianBlur stdDeviation="28"></feGaussianBlur>
+            </filter>
+          </defs>
+          <g filter="url(#graphite-cloud-blur)">
+            <ellipse cx="140" cy="150" rx="180" ry="62" fill="#3E3E45" fill-opacity="0.55"></ellipse>
+            <ellipse cx="280" cy="180" rx="150" ry="48" fill="#63636E" fill-opacity="0.35"></ellipse>
+            <ellipse cx="1060" cy="145" rx="190" ry="64" fill="#3E3E45" fill-opacity="0.55"></ellipse>
+            <ellipse cx="920" cy="175" rx="155" ry="46" fill="#63636E" fill-opacity="0.35"></ellipse>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Hero Copy & Pill CTAs -->
+      <div class="relative z-10 mx-auto max-w-4xl px-4 pt-8 text-center sm:px-6 md:pt-12">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface-container-low px-3.5 py-1 font-label text-label-sm text-on-surface-variant">
+          <span class="material-symbols-outlined text-body-sm text-primary" aria-hidden="true">terminal</span>
+          <span>Requirements compiler</span>
+        </div>
+        <h1 class="mx-auto max-w-4xl text-balance font-headline text-[48px] font-bold leading-tight tracking-tight sm:text-[67px]">
+          <span class="block text-on-surface">Every brief.</span>
+          <span class="block text-on-surface-variant">Compiled before code.</span>
+        </h1>
+        <p class="mx-auto mt-3 max-w-md text-pretty font-headline text-body-md font-normal text-on-surface-variant">
+          <span data-design-text-token="body-md">Catch conflicts and map dependencies before code.</span>
+        </p>
+
+        <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+          <button type="button" data-open-trial data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="btn-shadow-primary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary text-on-primary font-title text-title-sm hover:bg-secondary transition-colors duration-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+            <span data-design-text-token="title-sm">Try BriefReady free</span>
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+          </button>
+          <a href="#workspace-preview" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="btn-shadow-secondary inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-surface-container text-on-surface border border-outline-variant font-title text-title-sm hover:bg-surface-container-high hover:border-outline transition-colors duration-state-change">
+            <span data-design-text-token="title-sm">Explore workspace</span>
+          </a>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 font-headline text-body-sm font-normal text-on-surface-variant">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">sync</span>
+            <span>3 synchronized modes</span>
+          </span>
+          <span aria-hidden="true" class="hidden h-3.5 w-px bg-outline-variant sm:inline-block"></span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">code</span>
+            <span>Python Rules Engine</span>
+          </span>
+          <span aria-hidden="true" class="hidden h-3.5 w-px bg-outline-variant sm:inline-block"></span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-body-md text-on-surface-variant" aria-hidden="true">difference</span>
+            <span>Line-level diffs</span>
+          </span>
+        </div>
+      </div>
+
+      <!-- 3D Perspective Full Dashboard Showcase -->
+      <div id="workspace-preview" class="perspective-stage relative z-10 mx-auto mt-10 max-w-6xl px-4 pb-12 sm:px-6">
+        <div id="dashboard-bezel" class="dashboard-tilt relative rounded-lg border border-outline-variant bg-surface-container-high p-2.5 shadow-2xl">
+          <div class="relative w-full overflow-hidden rounded-md border border-outline-variant bg-surface">
+            <!-- Animated Compile Scan Line -->
+            <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 z-20 h-0.5 overflow-hidden">
+              <div id="dash-scan-bar" class="h-full w-1/3 bg-gradient-to-r from-transparent via-primary to-transparent opacity-0"></div>
+            </div>
+            <!-- Interactive BriefReady Workspace Dashboard -->
+            <div class="flex min-h-[540px] w-full text-left">
+
+                <!-- Left Workspace Rail -->
+                <aside aria-label="Workspace sidebar" class="hidden w-52 shrink-0 flex-col justify-between border-r border-outline-variant bg-surface-container-low p-3 md:flex">
+                  <div class="flex flex-col gap-3">
+                    <!-- Workspace Switcher -->
+                    <div class="flex items-center justify-between rounded-sm border border-outline-variant bg-surface px-2.5 py-2">
+                      <div class="flex min-w-0 items-center gap-2">
+                        <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-surface-container-high text-on-surface">
+                          <img src="/brand-icon.png" alt="" class="briefready-logo-image" width="36" height="36">
+                        </div>
+                        <div class="min-w-0">
+                          <p data-design-text-token="title-sm" class="truncate font-title text-title-sm text-on-surface">online-store</p>
+                          <p data-design-text-token="mono-sm" class="truncate font-mono text-mono-sm text-on-surface-variant">Revision 01</p>
+                        </div>
+                      </div>
+                      <span class="material-symbols-outlined text-body-sm text-on-surface-variant" aria-hidden="true">unfold_more</span>
+                    </div>
+
+                    <!-- Primary Mode Nav -->
+                    <div class="flex flex-col gap-1" role="tablist" aria-label="Workspace views">
+                      <button type="button" data-dash-nav="Overview" class="dash-nav-btn flex w-full items-center justify-between rounded-sm border border-outline-variant bg-surface-container-high px-2.5 py-1.5 font-label text-label-md text-on-surface">
+                        <span class="flex items-center gap-2">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">dashboard</span>
+                          <span>Overview</span>
+                        </span>
+                      </button>
+                      <button type="button" data-dash-nav="Compile" class="dash-nav-btn flex w-full items-center justify-between rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                        <span class="flex items-center gap-2">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">terminal</span>
+                          <span>Compile</span>
+                        </span>
+                        <span class="rounded-full border border-outline-variant bg-surface px-1.5 py-0.5 font-mono text-mono-sm text-error tabular-nums">2</span>
+                      </button>
+                      <button type="button" data-dash-nav="Graph" class="dash-nav-btn flex w-full items-center justify-between rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                        <span class="flex items-center gap-2">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">hub</span>
+                          <span>Graph</span>
+                        </span>
+                        <span class="rounded-full border border-outline-variant bg-surface px-1.5 py-0.5 font-mono text-mono-sm text-on-surface-variant tabular-nums">6</span>
+                      </button>
+                      <button type="button" data-dash-nav="Resolve" class="dash-nav-btn flex w-full items-center justify-between rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                        <span class="flex items-center gap-2">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">build_circle</span>
+                          <span>Resolve</span>
+                        </span>
+                      </button>
+                    </div>
+
+                    <!-- Tools Section -->
+                    <div class="border-t border-outline-variant pt-2.5">
+                      <p data-design-text-token="eyebrow" class="mb-1.5 px-2.5 font-eyebrow text-eyebrow uppercase text-on-surface-variant">TOOLS</p>
+                      <div class="flex flex-col gap-1">
+                        <button type="button" data-dash-nav="Diagnostics" class="dash-nav-btn flex w-full items-center gap-2 rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">bug_report</span>
+                          <span>Diagnostics</span>
+                        </button>
+                        <button type="button" data-dash-nav="Requirements" class="dash-nav-btn flex w-full items-center gap-2 rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">checklist</span>
+                          <span>Requirements</span>
+                        </button>
+                        <button type="button" data-dash-nav="Rules Engine" class="dash-nav-btn flex w-full items-center gap-2 rounded-sm border border-transparent px-2.5 py-1.5 font-label text-label-md text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                          <span class="material-symbols-outlined text-body-md" aria-hidden="true">rule</span>
+                          <span>Rules Engine</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Account Footer Pill -->
+                  <div class="flex items-center gap-2 rounded-sm border border-outline-variant bg-surface px-2.5 py-2">
+                    <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary font-label text-label-sm text-on-primary">AS</span>
+                    <div class="min-w-0 flex-1">
+                      <p data-design-text-token="label-sm" class="truncate font-label text-label-sm text-on-surface">Alex Sterling</p>
+                      <p data-design-text-token="body-sm" class="truncate font-body text-body-sm text-on-surface-variant">alex@briefready.io</p>
+                    </div>
+                  </div>
+                </aside>
+
+                <!-- Main Dashboard Canvas -->
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <!-- Top Bar -->
+                  <div class="flex items-center justify-between gap-2 border-b border-outline-variant bg-surface-container-low px-4 py-2.5">
+                    <div class="flex min-w-0 items-center gap-2">
+                      <span id="dash-view-title" data-design-text-token="title-sm" class="truncate font-title text-title-sm text-on-surface">Overview</span>
+                      <span id="dash-rev-badge" class="hidden sm:inline-flex rounded-full border border-outline-variant bg-surface-container-high px-2.5 py-0.5 font-mono text-mono-sm text-graphite-200">Rev 01 · brief.txt</span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                      <div class="hidden lg:flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-3 py-1 font-body text-body-sm text-on-surface-variant">
+                        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">search</span>
+                        <span>Search rules, requirements…</span>
+                        <span class="rounded border border-outline-variant bg-surface-container-low px-1.5 py-0.5 font-mono text-mono-sm text-on-surface-variant">⌘K</span>
+                      </div>
+                      <button id="dash-bell-btn" type="button" aria-label="Notifications" class="btn-shadow-secondary relative flex h-8 w-8 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">notifications</span>
+                        <span class="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-warning"></span>
+                      </button>
+                      <button id="dash-compile-btn" type="button" class="btn-shadow-primary inline-flex items-center gap-1.5 rounded-full bg-primary px-3.5 py-1.5 font-label text-label-sm text-on-primary hover:bg-secondary transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-body-sm" aria-hidden="true">play_arrow</span>
+                        <span>Compile</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <!-- Dashboard Body -->
+                  <div class="flex flex-1 flex-col gap-3 p-4">
+                    <!-- PANEL: Overview -->
+                    <div id="panel-overview" class="flex flex-1 flex-col gap-3">
+                    <!-- 4 KPI Cards -->
+                    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                      <div class="rounded-md border border-outline-variant bg-surface-container-low p-3">
+                        <p data-design-text-token="body-sm" class="truncate font-body text-body-sm text-on-surface-variant">Readiness score</p>
+                        <div class="mt-2 flex items-baseline justify-between gap-2">
+                          <span id="kpi-readiness" class="font-headline text-headline-md text-on-surface tabular-nums">65%</span>
+                          <span id="kpi-readiness-badge" class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-warning tabular-nums">+14.2%</span>
+                        </div>
+                      </div>
+                      <div class="rounded-md border border-outline-variant bg-surface-container-low p-3">
+                        <p data-design-text-token="body-sm" class="truncate font-body text-body-sm text-on-surface-variant">Blocking errors</p>
+                        <div class="mt-2 flex items-baseline justify-between gap-2">
+                          <span id="kpi-errors" class="font-headline text-headline-md text-on-surface tabular-nums">1</span>
+                          <span id="kpi-errors-badge" class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-error tabular-nums">BR303</span>
+                        </div>
+                      </div>
+                      <div class="rounded-md border border-outline-variant bg-surface-container-low p-3">
+                        <p data-design-text-token="body-sm" class="truncate font-body text-body-sm text-on-surface-variant">Warnings</p>
+                        <div class="mt-2 flex items-baseline justify-between gap-2">
+                          <span id="kpi-warnings" class="font-headline text-headline-md text-on-surface tabular-nums">1</span>
+                          <span id="kpi-warnings-badge" class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-warning tabular-nums">BR101</span>
+                        </div>
+                      </div>
+                      <div class="rounded-md border border-outline-variant bg-surface-container-low p-3">
+                        <p data-design-text-token="body-sm" class="truncate font-body text-body-sm text-on-surface-variant">Requirements</p>
+                        <div class="mt-2 flex items-baseline justify-between gap-2">
+                          <span id="kpi-reqs" class="font-headline text-headline-md text-on-surface tabular-nums">6</span>
+                          <span class="inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-success tabular-nums">100% traced</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Lower Split: Readiness Chart + Quick Actions -->
+                    <div class="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+                      <!-- Readiness Over Revisions Chart -->
+                      <div class="flex flex-col justify-between rounded-md border border-outline-variant bg-surface-container-low p-3.5 lg:col-span-8">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 data-design-text-token="title-sm" class="font-title text-title-sm text-on-surface">Readiness across revisions</h3>
+                            <div class="mt-1 flex items-center gap-3 font-body text-body-sm text-on-surface-variant">
+                              <span class="inline-flex items-center gap-1.5">
+                                <span class="h-2 w-2 rounded-full bg-primary"></span>
+                                <span>Verified</span>
+                              </span>
+                              <span class="inline-flex items-center gap-1.5">
+                                <span class="h-2 w-2 rounded-full bg-outline"></span>
+                                <span>Open issues</span>
+                              </span>
+                            </div>
+                          </div>
+
+                          <div class="flex items-center gap-2">
+                            <div role="group" aria-label="Revision filter" class="inline-flex items-center rounded-full border border-outline-variant bg-surface p-0.5">
+                              <button id="mode-rev1" type="button" class="rounded-full bg-surface-container-high px-3 py-1 font-label text-label-sm text-on-surface">
+                                Rev 01
+                              </button>
+                              <button id="mode-rev2" type="button" class="rounded-full px-3 py-1 font-label text-label-sm text-on-surface-variant hover:text-on-surface">
+                                Rev 02 (Fixed)
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <!-- Selected Point Readout -->
+                        <div class="mt-3 flex items-center justify-between font-body text-body-sm">
+                          <span class="text-on-surface-variant">
+                            Selected: <span id="chart-selected-label" class="font-mono text-mono-sm text-on-surface">Rev 01 · Line 3–4</span>
+                          </span>
+                          <span id="chart-selected-val" class="font-mono text-mono-sm text-success tabular-nums">65% readiness</span>
+                        </div>
+
+                        <!-- Interactive Bar Columns -->
+                        <div id="chart-columns" class="mt-3 grid grid-cols-6 items-end gap-2 border-t border-outline-variant pt-4 h-36">
+                          <button type="button" data-bar-idx="0" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-surface-container-high group-hover:bg-secondary" style="height: 32%"></div>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">v0.1</span>
+                          </button>
+                          <button type="button" data-bar-idx="1" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-surface-container-high group-hover:bg-secondary" style="height: 44%"></div>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">v0.2</span>
+                          </button>
+                          <button type="button" data-bar-idx="2" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-surface-container-high group-hover:bg-secondary" style="height: 51%"></div>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">v0.3</span>
+                          </button>
+                          <button type="button" data-bar-idx="3" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-surface-container-high group-hover:bg-secondary" style="height: 58%"></div>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">v0.4</span>
+                          </button>
+                          <button type="button" data-bar-idx="4" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div id="chart-rev1-bar" class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-primary" style="height: 65%"></div>
+                            <span id="chart-rev1-label" class="font-mono text-mono-sm text-on-surface">Rev 01</span>
+                          </button>
+                          <button type="button" data-bar-idx="5" class="chart-bar group flex h-full flex-col items-center justify-end gap-1.5">
+                            <div class="chart-bar-fill w-full max-w-8 rounded-t-sm bg-success/70 group-hover:bg-success" style="height: 94%"></div>
+                            <span class="font-mono text-mono-sm text-on-surface-variant">Target</span>
+                          </button>
+                        </div>
+                      </div>
+
+                      <!-- Right Quick Actions Grid -->
+                      <div class="flex flex-col justify-between gap-2.5 lg:col-span-4">
+                        <div class="grid flex-1 grid-cols-2 gap-2.5">
+                          <a href="../compile-mode/CompileMode.html" data-action-hint="Opened brief.txt in Compile Mode" class="dash-quick-action flex flex-col items-start justify-between rounded-md border border-outline-variant bg-surface-container-low p-3 hover:bg-surface-container-high transition-colors duration-state-change">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface">
+                              <span class="material-symbols-outlined text-body-md" aria-hidden="true">terminal</span>
+                            </span>
+                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Open compiler</span>
+                          </a>
+                          <a href="../graph-mode/GraphMode.html" data-action-hint="Inspecting 6 requirements in Graph Mode" class="dash-quick-action flex flex-col items-start justify-between rounded-md border border-outline-variant bg-surface-container-low p-3 hover:bg-surface-container-high transition-colors duration-state-change">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface">
+                              <span class="material-symbols-outlined text-body-md" aria-hidden="true">hub</span>
+                            </span>
+                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Inspect graph</span>
+                          </a>
+                          <a href="../resolve-mode/ResolveMode.html" data-action-hint="BR303 conflict ready to resolve" class="dash-quick-action flex flex-col items-start justify-between rounded-md border border-outline-variant bg-surface-container-low p-3 hover:bg-surface-container-high transition-colors duration-state-change">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-error">
+                              <span class="material-symbols-outlined text-body-md" aria-hidden="true">build_circle</span>
+                            </span>
+                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Resolve BR303</span>
+                          </a>
+                          <button id="dash-export-btn" type="button" class="flex flex-col items-start justify-between rounded-md border border-outline-variant bg-surface-container-low p-3 text-left hover:bg-surface-container-high transition-colors duration-state-change">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-sm border border-outline-variant bg-surface text-on-surface">
+                              <span class="material-symbols-outlined text-body-md" aria-hidden="true">description</span>
+                            </span>
+                            <span data-design-text-token="label-sm" class="mt-3 font-label text-label-sm text-on-surface">Verify spec</span>
+                          </button>
+                        </div>
+
+                        <!-- Live Engine Status Strip -->
+                        <div class="flex items-center justify-between rounded-sm border border-outline-variant bg-surface-container-low px-3 py-2 font-mono text-mono-sm">
+                          <span class="flex items-center gap-2 truncate">
+                            <span class="dash-live-dot h-2 w-2 shrink-0 rounded-full bg-success"></span>
+                            <span id="dash-status-text" class="truncate text-on-surface-variant">Python Rules Engine active</span>
+                          </span>
+                          <span class="shrink-0 text-on-surface tabular-nums">99.9%</span>
+                        </div>
+                      </div>
+                    </div>
+                    </div>
+
+                    <!-- PANEL: Compile -->
+                    <div id="panel-compile" hidden class="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+                      <div class="flex flex-col rounded-md border border-outline-variant bg-surface-container-low p-3 lg:col-span-7">
+                        <div class="mb-2 flex items-center justify-between border-b border-outline-variant pb-2">
+                          <span class="font-mono text-mono-sm text-on-surface">brief.txt</span>
+                          <span class="font-mono text-mono-sm text-on-surface-variant">5 lines</span>
+                        </div>
+                        <div class="flex flex-col gap-1 font-mono text-mono-sm">
+                          <div data-line="1" class="brief-line flex gap-3 rounded-sm px-2 py-1"><span class="text-outline tabular-nums">01</span><span class="text-on-surface">Build an online store.</span></div>
+                          <div data-line="2" class="brief-line flex gap-3 rounded-sm px-2 py-1"><span class="text-outline tabular-nums">02</span><span class="text-on-surface">Users can browse products.</span></div>
+                          <div data-line="3" class="brief-line flex gap-3 rounded-sm border border-error/40 bg-error-container px-2 py-1"><span class="text-error tabular-nums">03</span><span class="text-on-surface">Allow guest checkout.</span></div>
+                          <div data-line="4" class="brief-line flex gap-3 rounded-sm border border-error/40 bg-error-container px-2 py-1"><span class="text-error tabular-nums">04</span><span class="text-on-surface">Login is mandatory for checkout.</span></div>
+                          <div data-line="5" class="brief-line flex gap-3 rounded-sm border border-warning/40 bg-warning-container px-2 py-1"><span class="text-warning tabular-nums">05</span><span class="text-on-surface">Search must be fast.</span></div>
+                        </div>
+                      </div>
+                      <div class="flex flex-col justify-between gap-2.5 lg:col-span-5">
+                        <div class="flex flex-col gap-2">
+                          <button type="button" data-focus-lines="3,4" class="diag-select-btn flex flex-col gap-1 rounded-md border border-error/50 bg-surface-container-low p-3 text-left hover:bg-surface-container-high">
+                            <div class="flex items-center justify-between">
+                              <span class="font-mono text-mono-sm text-error">BR303 · Lines 3, 4</span>
+                              <span class="font-label text-label-sm text-error">Error</span>
+                            </div>
+                            <p class="font-body text-body-sm text-on-surface">Conflicting requirements: guest checkout vs mandatory login.</p>
+                          </button>
+                          <button type="button" data-focus-lines="5" class="diag-select-btn flex flex-col gap-1 rounded-md border border-warning/50 bg-surface-container-low p-3 text-left hover:bg-surface-container-high">
+                            <div class="flex items-center justify-between">
+                              <span class="font-mono text-mono-sm text-warning">BR101 · Line 5</span>
+                              <span class="font-label text-label-sm text-warning">Warning</span>
+                            </div>
+                            <p class="font-body text-body-sm text-on-surface">Unmeasurable criterion: define target search latency.</p>
+                          </button>
+                        </div>
+                        <a href="../compile-mode/CompileMode.html" class="btn-shadow-primary inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 font-label text-label-sm text-on-primary hover:bg-secondary">
+                          <span>Open full Compile Mode</span>
+                          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">arrow_forward</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <!-- PANEL: Graph -->
+                    <div id="panel-graph" hidden class="grid flex-1 grid-cols-1 gap-3 lg:grid-cols-12">
+                      <div class="flex flex-col justify-center gap-4 rounded-md border border-outline-variant bg-surface-container-low p-4 lg:col-span-8">
+                        <div class="flex flex-wrap items-center justify-center gap-3">
+                          <button type="button" data-node-info="R1 · Authentication — Clear · Prerequisite for Payments" class="mini-graph-node rounded-md border border-success/60 bg-surface px-3.5 py-2 text-left hover:bg-surface-container-high">
+                            <p class="font-mono text-mono-sm text-success">R1 · Clear</p>
+                            <p class="font-title text-title-sm text-on-surface">Authentication</p>
+                          </button>
+                          <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                          <button type="button" data-node-info="R5 · Payments — Blocked by BR303 · Impacts R4 Payment history" class="mini-graph-node rounded-md border border-error bg-surface px-3.5 py-2 text-left hover:bg-surface-container-high">
+                            <p class="font-mono text-mono-sm text-error">R5 · Blocked</p>
+                            <p class="font-title text-title-sm text-on-surface">Payments</p>
+                          </button>
+                          <span class="material-symbols-outlined text-on-surface-variant" aria-hidden="true">arrow_forward</span>
+                          <button type="button" data-node-info="R4 · Payment history — Unclear · Depends on R5 Payments" class="mini-graph-node rounded-md border border-warning/60 bg-surface px-3.5 py-2 text-left hover:bg-surface-container-high">
+                            <p class="font-mono text-mono-sm text-warning">R4 · Unclear</p>
+                            <p class="font-title text-title-sm text-on-surface">Payment history</p>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="flex flex-col justify-between rounded-md border border-outline-variant bg-surface-container-low p-3.5 lg:col-span-4">
+                        <div>
+                          <p class="font-eyebrow text-eyebrow uppercase text-on-surface-variant">NODE INSPECTOR</p>
+                          <p id="mini-graph-detail" class="mt-2 font-body text-body-sm text-on-surface">R5 · Payments — Blocked by BR303 · Impacts R4 Payment history</p>
+                        </div>
+                        <a href="../graph-mode/GraphMode.html" class="btn-shadow-primary mt-4 inline-flex items-center justify-center gap-2 rounded-full bg-primary px-4 py-2 font-label text-label-sm text-on-primary hover:bg-secondary">
+                          <span>Open full Graph Mode</span>
+                          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">arrow_forward</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    <!-- PANEL: Resolve -->
+                    <div id="panel-resolve" hidden class="flex flex-1 flex-col justify-between rounded-md border border-outline-variant bg-surface-container-low p-4">
+                      <div class="flex flex-col gap-3">
+                        <div class="flex items-center justify-between">
+                          <span class="font-mono text-mono-sm text-error">BR303 · Blocking conflict</span>
+                          <span id="mini-resolve-badge" class="rounded-full border border-outline-variant bg-surface px-2.5 py-0.5 font-mono text-mono-sm text-on-surface-variant">0 of 2 resolved</span>
+                        </div>
+                        <p class="font-title text-title-sm text-on-surface">Should users be allowed to purchase without logging in?</p>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <div class="rounded-sm border border-outline-variant bg-surface p-2.5">
+                            <p class="font-mono text-mono-sm text-error">Before (Lines 3–4)</p>
+                            <p class="mt-1 font-body text-body-sm text-on-surface-variant">Allow guest checkout. / Login is mandatory for checkout.</p>
+                          </div>
+                          <div class="rounded-sm border border-outline-variant bg-surface p-2.5">
+                            <p class="font-mono text-mono-sm text-success">Proposed revision</p>
+                            <p class="mt-1 font-body text-body-sm text-on-surface">Users may purchase products without creating an account.</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="mt-4 flex flex-wrap items-center justify-between gap-2">
+                        <button id="mini-apply-fix" type="button" class="btn-shadow-primary inline-flex items-center gap-2 rounded-full bg-primary px-4 py-2 font-label text-label-sm text-on-primary hover:bg-secondary">
+                          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">check</span>
+                          <span>Apply fix &amp; recompile</span>
+                        </button>
+                        <a href="../resolve-mode/ResolveMode.html" class="btn-shadow-secondary inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-4 py-2 font-label text-label-sm text-on-surface hover:bg-surface-container-high">
+                          <span>Open full Resolve Mode</span>
+                          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">arrow_forward</span>
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+          </div>
+        </div>
+    </section>
+
+    <section id="feature-orbit" class="feature-orbit-section" aria-labelledby="feature-orbit-title">
+      <div class="feature-orbit-stars" aria-hidden="true"></div>
+      <div class="feature-orbit-copy">
+        <p class="feature-orbit-eyebrow">ONE CONNECTED WORKSPACE</p>
+        <h2 id="feature-orbit-title"><span>Everything your brief needs.</span><span>In one clear workspace.</span></h2>
+        <p>Compile requirements, see what depends on what, and resolve every blocker before code begins.</p>
+      </div>
+      <div class="feature-orbit-stage" aria-label="BriefReady features orbiting the app icon">
+        <div class="feature-orbit-ring feature-orbit-ring-outer" aria-hidden="true"></div>
+        <div class="feature-orbit-ring feature-orbit-ring-inner" aria-hidden="true"></div>
+        <div class="feature-orbit-center"><img src="/brand-icon.png" alt="BriefReady app icon"></div>
+        <div class="feature-orbit-rotor">
+          <a class="feature-orbit-item" href="#features" style="--angle:0deg;--anti-angle:0deg"><span><i class="material-symbols-outlined" aria-hidden="true">terminal</i><b>Compile</b></span></a>
+          <a class="feature-orbit-item" href="#features" style="--angle:45deg;--anti-angle:-45deg"><span><i class="material-symbols-outlined" aria-hidden="true">hub</i><b>Graph</b></span></a>
+          <a class="feature-orbit-item" href="#features" style="--angle:90deg;--anti-angle:-90deg"><span><i class="material-symbols-outlined" aria-hidden="true">build_circle</i><b>Resolve</b></span></a>
+          <a class="feature-orbit-item" href="#engine" style="--angle:135deg;--anti-angle:-135deg"><span><i class="material-symbols-outlined" aria-hidden="true">rule</i><b>Rules Engine</b></span></a>
+          <a class="feature-orbit-item" href="#features" style="--angle:180deg;--anti-angle:-180deg"><span><i class="material-symbols-outlined" aria-hidden="true">account_tree</i><b>Dependencies</b></span></a>
+          <a class="feature-orbit-item" href="#features" style="--angle:225deg;--anti-angle:-225deg"><span><i class="material-symbols-outlined" aria-hidden="true">fact_check</i><b>Traceability</b></span></a>
+          <a class="feature-orbit-item" href="#workspace-preview" style="--angle:270deg;--anti-angle:-270deg"><span><i class="material-symbols-outlined" aria-hidden="true">history</i><b>Revisions</b></span></a>
+          <a class="feature-orbit-item" href="#workspace-preview" style="--angle:315deg;--anti-angle:-315deg"><span><i class="material-symbols-outlined" aria-hidden="true">description</i><b>Brief export</b></span></a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ghost Type + Cursor Text (@reactbits-starter/cursor-text-tw) -->
+    <section id="ghost-type-band" class="w-full bg-surface py-16 sm:py-24">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div class="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between">
+          <h2 id="ghost-type-root" tabindex="0" role="button" aria-label="Write briefs that catch conflicts before code. Click to accept or cycle completions." class="w-full max-w-2xl min-h-64 sm:min-h-[260px] cursor-pointer select-none text-left font-headline text-[44px] font-bold leading-tight tracking-tight text-on-surface sm:text-[60px] lg:text-[68px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary rounded-md">
+            <span id="ghost-type-base">Write briefs that </span><span id="ghost-type-completion" class="ghost-type-ghost">catch conflicts before code.</span><span id="ghost-type-caret" class="ghost-type-caret is-blinking" aria-hidden="true"></span><kbd id="ghost-type-tab" class="ghost-type-tab">Tab</kbd>
+          </h2>
+
+          <!-- Cursor Text (@reactbits-starter/cursor-text-tw) -->
+          <div id="folderfloat-root" class="shrink-0 self-start px-12 py-10 lg:self-center" aria-label="Interactive BR303 specification folder"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Bento Features Grid (NotchMate-style 2-column cards) -->
+    <section id="features" class="w-full bg-surface py-16">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div class="mx-auto max-w-xl text-center">
+          <p data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-on-surface-variant">FEATURES</p>
+          <h2 class="mt-2 font-headline text-[38px] font-bold leading-tight tracking-tight sm:text-[50px]">
+            <span class="block text-on-surface">Three modes.</span>
+            <span class="block text-on-surface-variant">One spec.</span>
+          </h2>
+        </div>
+
+        <div class="mt-10 grid grid-cols-1 gap-5 md:grid-cols-2">
+          <!-- Feature Card 1: Compile -->
+          <a href="../compile-mode/CompileMode.html" class="group flex flex-col justify-between gap-5 rounded-lg border border-outline-variant bg-surface-container-low p-6 hover:border-outline transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-4">
+              <h3 class="font-headline text-[22px] font-bold leading-tight tracking-tight sm:text-[26px]">
+                <span class="block text-on-surface">Catch conflicts.</span>
+                <span class="block text-on-surface-variant">Before code.</span>
+              </h3>
+              <span class="material-symbols-outlined mt-1 text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_outward</span>
+            </div>
+
+            <div class="rounded-md border border-outline-variant bg-surface p-4 font-mono text-mono-sm">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-2.5">
+                <div class="flex items-center gap-1.5">
+                  <span class="h-2 w-2 rounded-full bg-outline"></span>
+                  <span class="h-2 w-2 rounded-full bg-outline"></span>
+                  <span class="h-2 w-2 rounded-full bg-outline"></span>
+                  <span class="ml-2 text-on-surface-variant">brief.txt</span>
+                </div>
+                <span class="rounded-full border border-error/40 bg-error-container px-2 py-0.5 text-error">BR303 · Lines 3–4</span>
+              </div>
+              <div class="mt-3 flex flex-col gap-1.5">
+                <p class="rounded-sm px-2 py-1 text-on-surface-variant">02  Users can browse products.</p>
+                <p class="rounded-sm border border-error/40 bg-error-container px-2 py-1 text-on-surface">03  Allow guest checkout.</p>
+                <p class="rounded-sm border border-error/40 bg-error-container px-2 py-1 text-error">04  Login is mandatory for checkout.</p>
+              </div>
+              <div class="mt-3 flex items-center justify-between border-t border-outline-variant pt-2.5 text-on-surface-variant">
+                <span>→ Contradicts line 03</span>
+                <span class="text-error">1 error</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Feature Card 2: Graph -->
+          <a href="../graph-mode/GraphMode.html" class="group flex flex-col justify-between gap-5 rounded-lg border border-outline-variant bg-surface-container-low p-6 hover:border-outline transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-4">
+              <h3 class="font-headline text-[22px] font-bold leading-tight tracking-tight sm:text-[26px]">
+                <span class="block text-on-surface">Map impact.</span>
+                <span class="block text-on-surface-variant">At a glance.</span>
+              </h3>
+              <span class="material-symbols-outlined mt-1 text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_outward</span>
+            </div>
+
+            <div class="rounded-md border border-outline-variant bg-surface p-4 font-mono text-mono-sm">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-2.5 text-on-surface-variant">
+                <span>Dependency graph</span>
+                <span>3 nodes</span>
+              </div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between rounded-sm border border-outline-variant bg-surface-container-low px-3 py-2">
+                  <span class="text-on-surface">R1 · Authentication</span>
+                  <span class="text-success">Clear</span>
+                </div>
+                <div class="flex items-center justify-between rounded-sm border border-error/60 bg-surface-container-low px-3 py-2">
+                  <span class="text-on-surface">R5 · Payments</span>
+                  <span class="text-error">Blocked</span>
+                </div>
+                <div class="flex items-center justify-between rounded-sm border border-warning/60 bg-surface-container-low px-3 py-2">
+                  <span class="text-on-surface">R4 · Payment history</span>
+                  <span class="text-warning">Unclear</span>
+                </div>
+              </div>
+            </div>
+          </a>
+
+          <!-- Feature Card 3: Resolve -->
+          <a href="../resolve-mode/ResolveMode.html" class="group flex flex-col justify-between gap-5 rounded-lg border border-outline-variant bg-surface-container-low p-6 hover:border-outline transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-4">
+              <h3 class="font-headline text-[22px] font-bold leading-tight tracking-tight sm:text-[26px]">
+                <span class="block text-on-surface">Verify fixes.</span>
+                <span class="block text-on-surface-variant">Before shipping.</span>
+              </h3>
+              <span class="material-symbols-outlined mt-1 text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_outward</span>
+            </div>
+
+            <div class="rounded-md border border-outline-variant bg-surface p-4 font-mono text-mono-sm">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-2.5 text-on-surface-variant">
+                <span>Resolve diff</span>
+                <span class="text-success">Verified</span>
+              </div>
+              <div class="mt-3 flex flex-col gap-2">
+                <p class="rounded-sm border border-error/30 bg-error-container px-2.5 py-1.5 text-error">- Allow guest checkout. / Login is mandatory.</p>
+                <p class="rounded-sm border border-success/30 bg-success-container px-2.5 py-1.5 text-success">+ Users may purchase without an account.</p>
+              </div>
+              <div class="mt-3 flex items-center justify-between border-t border-outline-variant pt-2.5 text-on-surface-variant">
+                <span>Recompile check</span>
+                <span class="text-success">0 errors · 94%</span>
+              </div>
+            </div>
+          </a>
+
+          <!-- Feature Card 4: Traceability Gate -->
+          <a href="#engine" class="group flex flex-col justify-between gap-5 rounded-lg border border-outline-variant bg-surface-container-low p-6 hover:border-outline transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-4">
+              <h3 class="font-headline text-[22px] font-bold leading-tight tracking-tight sm:text-[26px]">
+                <span class="block text-on-surface">Pass the gate.</span>
+                <span class="block text-on-surface-variant">Zero guesswork.</span>
+              </h3>
+              <span class="material-symbols-outlined mt-1 text-body-md text-on-surface-variant group-hover:text-on-surface transition-colors" aria-hidden="true">arrow_outward</span>
+            </div>
+
+            <div class="rounded-md border border-outline-variant bg-surface p-4 font-mono text-mono-sm">
+              <div class="flex items-center justify-between border-b border-outline-variant pb-2.5 text-on-surface-variant">
+                <span>BR401 · Gate status</span>
+                <span class="rounded-full border border-success/40 bg-success-container px-2 py-0.5 text-success">Passed</span>
+              </div>
+              <div class="mt-3 flex flex-col gap-2">
+                <div class="flex items-center justify-between text-on-surface">
+                  <span>Spec readiness</span>
+                  <span class="text-success tabular-nums">94%</span>
+                </div>
+                <div class="h-2 w-full overflow-hidden rounded-full bg-surface-container-high">
+                  <div class="h-full w-11/12 rounded-full bg-success"></div>
+                </div>
+                <div class="mt-1 flex items-center justify-between text-on-surface-variant">
+                  <span>6 / 6 requirements traced</span>
+                  <span>Ready for code</span>
+                </div>
+              </div>
+            </div>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Text Path (@reactbits-starter/text-path-tw) -->
+    <section id="text-path-band" class="w-full overflow-hidden bg-surface py-10 sm:py-14">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <p class="sr-only">Compile brief, map dependencies, resolve conflicts, pass traceability gate.</p>
+        <div id="text-path-stage" class="relative w-full cursor-grab select-none active:cursor-grabbing">
+          <svg viewBox="0 0 1200 180" fill="none" class="h-auto w-full overflow-visible" aria-hidden="true">
+            <defs>
+              <path id="briefready-curve-path" d="M -120,122 C 200,30 460,158 760,62 C 980,-6 1120,124 1320,70"></path>
+              <linearGradient id="text-path-fade-grad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="white" stop-opacity="0"></stop>
+                <stop offset="12%" stop-color="white" stop-opacity="1"></stop>
+                <stop offset="88%" stop-color="white" stop-opacity="1"></stop>
+                <stop offset="100%" stop-color="white" stop-opacity="0"></stop>
+              </linearGradient>
+              <mask id="text-path-edge-mask">
+                <rect x="-150" y="-40" width="1500" height="260" fill="url(#text-path-fade-grad)"></rect>
+              </mask>
+            </defs>
+            <g mask="url(#text-path-edge-mask)">
+              <use href="#briefready-curve-path" stroke="#3E3E45" stroke-width="1" stroke-dasharray="4 6" stroke-opacity="0.7"></use>
+              <text fill="#C9C9D2" font-family="Instrument Sans, sans-serif" font-size="30" font-weight="600" letter-spacing="3.2">
+                <textPath id="briefready-text-path" href="#briefready-curve-path" startOffset="0%">
+                  COMPILE BRIEF · MAP DEPENDENCIES · RESOLVE CONFLICTS · PASS TRACEABILITY GATE · COMPILE BRIEF · MAP DEPENDENCIES · RESOLVE CONFLICTS · PASS TRACEABILITY GATE · COMPILE BRIEF · MAP DEPENDENCIES · RESOLVE CONFLICTS ·
+                </textPath>
+              </text>
+            </g>
+          </svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Deterministic Rules Engine -->
+    <section id="engine" class="w-full bg-surface py-16">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div class="mx-auto max-w-xl text-center">
+          <p data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-on-surface-variant">PYTHON RULES ENGINE</p>
+          <h2 class="mt-2 font-headline text-[38px] font-bold leading-tight tracking-tight sm:text-[50px]">
+            <span class="block text-on-surface">Deterministic linting.</span>
+            <span class="block text-on-surface-variant">For specs.</span>
+          </h2>
+          <p class="mt-2 font-headline text-body-sm font-normal text-on-surface-variant text-pretty">
+            <span>Repeatable checks on every compile.</span>
+          </p>
+        </div>
+
+        <div class="mx-auto mt-10 max-w-3xl divide-y divide-outline-variant rounded-md border border-outline-variant bg-surface-container-low">
+          <div class="flex items-start justify-between gap-4 p-4">
+            <div>
+              <p class="font-mono text-mono-sm text-error">BR303 · Contradiction</p>
+              <p class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">Flags conflicting statements across any two lines.</p>
+            </div>
+            <span class="shrink-0 rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-error">Error</span>
+          </div>
+          <div class="flex items-start justify-between gap-4 p-4">
+            <div>
+              <p class="font-mono text-mono-sm text-error">BR204 · Dependency Cycle</p>
+              <p class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">Catches circular prerequisite chains early.</p>
+            </div>
+            <span class="shrink-0 rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-error">Error</span>
+          </div>
+          <div class="flex items-start justify-between gap-4 p-4">
+            <div>
+              <p class="font-mono text-mono-sm text-warning">BR101 · Unmeasurable Criterion</p>
+              <p class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">Flags vague words like &#34;fast&#34; without targets.</p>
+            </div>
+            <span class="shrink-0 rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-warning">Warning</span>
+          </div>
+          <div class="flex items-start justify-between gap-4 p-4">
+            <div>
+              <p class="font-mono text-mono-sm text-success">BR401 · Traceability Gate</p>
+              <p class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">Requires zero errors before saving fixes.</p>
+            </div>
+            <span class="shrink-0 rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-mono-sm text-success">Gate</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Light Curved Sheet: Pricing + FAQ (NotchMate dark-above / white-below edge transition) -->
+    <div class="w-full bg-surface">
+      <div class="curved-sheet w-full bg-graphite-50 text-graphite-950">
+
+        <!-- Section 3: Pricing -->
+        <section id="pricing" class="w-full py-16 sm:py-20">
+          <div class="mx-auto max-w-5xl px-4 sm:px-6">
+            <div class="flex flex-col items-center gap-5 text-center">
+              <div>
+                <p data-design-text-token="eyebrow" class="font-eyebrow text-eyebrow uppercase text-graphite-500">PLANS</p>
+                <h2 class="mt-2 font-headline text-[38px] font-bold leading-tight tracking-tight sm:text-[50px]">
+                  <span class="block text-graphite-950">Simple pricing.</span>
+                  <span class="block text-graphite-500">For teams.</span>
+                </h2>
+              </div>
+
+              <div role="group" aria-label="Billing interval" class="inline-flex items-center rounded-full border border-graphite-200 bg-white p-1">
+                <button id="billing-monthly" type="button" class="rounded-full bg-graphite-950 px-4 py-1.5 font-label text-label-md text-graphite-50">Monthly</button>
+                <button id="billing-annual" type="button" class="rounded-full px-4 py-1.5 font-label text-label-md text-graphite-500 hover:text-graphite-950">Annual (Save 20%)</button>
+              </div>
+            </div>
+
+            <div class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+              <!-- Solo Plan -->
+              <div class="flex flex-col justify-between rounded-md border border-graphite-200 bg-white p-6">
+                <div>
+                  <p class="font-title text-title-sm text-graphite-950">Solo</p>
+                  <p class="mt-1 font-headline text-body-sm font-normal text-graphite-500">For individual engineers.</p>
+                  <div class="mt-5 flex items-center gap-1.5">
+                    <span class="font-headline text-headline-md text-graphite-950 tabular-nums">$0</span>
+                    <span class="font-headline text-body-sm font-normal text-graphite-500">/ forever</span>
+                  </div>
+                  <ul class="mt-5 flex flex-col gap-2 font-headline text-body-sm font-normal text-graphite-500">
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Up to 3 active briefs</span></li>
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Compile, Graph, and Resolve</span></li>
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Python Rules Engine</span></li>
+                  </ul>
+                </div>
+                <a href="../signup/SignUp.html" class="btn-shadow-light mt-6 inline-flex w-full items-center justify-center rounded-full border border-graphite-200 bg-graphite-50 px-6 py-3 font-title text-title-sm text-graphite-950 hover:bg-graphite-200 transition-colors duration-state-change">
+                  Start free
+                </a>
+              </div>
+
+              <!-- Team Plan -->
+              <div class="flex flex-col justify-between rounded-md border-2 border-graphite-950 bg-white p-6">
+                <div>
+                  <div class="flex items-center justify-between">
+                    <p class="font-title text-title-sm text-graphite-950">Team</p>
+                    <span class="rounded-full bg-graphite-950 px-2.5 py-0.5 font-mono text-mono-sm text-graphite-50">Recommended</span>
+                  </div>
+                  <p class="mt-1 font-headline text-body-sm font-normal text-graphite-500">For teams shipping together.</p>
+                  <div class="mt-5 flex items-center gap-1.5">
+                    <span id="team-price" class="font-headline text-headline-md text-graphite-950 tabular-nums">$24</span>
+                    <span id="team-period" class="font-headline text-body-sm font-normal text-graphite-500">/ seat / month</span>
+                  </div>
+                  <ul class="mt-5 flex flex-col gap-2 font-headline text-body-sm font-normal text-graphite-950">
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Unlimited briefs and revisions</span></li>
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Custom Python rule packs</span></li>
+                    <li class="flex items-center gap-2"><span class="material-symbols-outlined text-body-md text-graphite-950" aria-hidden="true">check</span><span>Shared graph and diffs</span></li>
+                  </ul>
+                </div>
+                <button type="button" data-open-trial class="btn-shadow-dark mt-6 inline-flex w-full items-center justify-center rounded-full bg-graphite-950 px-6 py-3 font-title text-title-sm text-graphite-50 hover:bg-graphite-850 transition-colors duration-state-change">
+                  Start 14-day team trial
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 4: FAQ -->
+        <section id="faq" class="faq-section">
+          <div class="faq-layout">
+            <div class="faq-intro">
+              <p>FAQ</p>
+              <h2><span>Questions?</span><span>Answers.</span></h2>
+              <p>Quick answers about compiling briefs, resolving issues, and keeping every mode in sync.</p>
+            </div>
+            <div class="faq-list">
+              <div class="faq-card is-open">
+                <button type="button" class="faq-question" aria-expanded="true" aria-controls="faq-answer-0"><span>How does the Python Rules Engine evaluate a brief?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-0" aria-hidden="false"><div><p>Each line is parsed and checked for contradictions (BR303), vague metrics (BR101), and dependency cycles (BR204).</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-1"><span>Can Resolve Mode save a fix that fails compilation?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-1" aria-hidden="true"><div><p>No. A clean recompile pass is required before any fix can be saved.</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-2"><span>Do all three modes stay synchronized?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-2" aria-hidden="true"><div><p>Yes. Compile, Graph, and Resolve share the exact same project revision.</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-3"><span>What happens when I edit a brief?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-3" aria-hidden="true"><div><p>The project creates a new revision, so you can review earlier versions and compare how readiness changed.</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-4"><span>Can I see which requirements depend on others?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-4" aria-hidden="true"><div><p>Yes. Graph Mode shows explicit and inferred dependencies and highlights blocked or circular chains.</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-5"><span>Can I export the finished brief?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-5" aria-hidden="true"><div><p>Yes. You can download a Markdown brief with its requirements, decisions, dependencies, and unresolved issues.</p></div></div>
+              </div>
+              <div class="faq-card">
+                <button type="button" class="faq-question" aria-expanded="false" aria-controls="faq-answer-6"><span>Does the Rules Engine need an AI API key?</span><span class="faq-toggle" aria-hidden="true"></span></button>
+                <div class="faq-answer" id="faq-answer-6" aria-hidden="true"><div><p>No. The deterministic Rules Engine works without an AI key. Optional hybrid analysis can be configured separately.</p></div></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Section 5: Final CTA Band -->
+    <section class="w-full bg-surface py-16">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div class="rounded-lg border border-outline-variant bg-surface-container-low px-6 py-12 text-center">
+          <h2 class="font-headline text-[41px] font-bold leading-tight tracking-tight sm:text-[58px] text-balance">
+            <span class="block text-on-surface">Compile specs.</span>
+            <span class="block text-on-surface-variant font-normal">Zero conflicts.</span>
+          </h2>
+          <p class="mx-auto mt-3 max-w-md font-headline text-body-sm font-normal text-on-surface-variant">
+            Plain text in. Verified specs out.
+          </p>
+          <div class="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <button type="button" data-open-trial class="btn-shadow-primary inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-title text-title-sm text-on-primary hover:bg-secondary transition-colors duration-state-change">
+              <span>Try BriefReady free</span>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+            </button>
+            <a href="../login/Login.html" class="btn-shadow-secondary inline-flex items-center gap-2 rounded-full border border-outline-variant bg-surface px-6 py-3 font-title text-title-sm text-on-surface hover:bg-surface-container-high transition-colors duration-state-change">
+              <span>Sign in</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer (NotchMate-style 4-column + giant faded wordmark + copyright bar) -->
+    <footer class="w-full bg-surface pt-14 pb-8">
+      <div class="mx-auto max-w-5xl px-4 sm:px-6">
+        <div class="grid grid-cols-1 gap-10 md:grid-cols-12">
+          <div class="md:col-span-5">
+            <a href="#top" class="inline-flex items-center gap-2 text-on-surface">
+              <img src="/brand-icon.png" alt="" class="briefready-logo-image" width="56" height="56">
+              <span class="font-title text-title-sm font-semibold tracking-tight text-on-surface">BriefReady</span>
+            </a>
+            <p class="mt-3 max-w-xs font-headline text-body-sm font-normal text-on-surface-variant">
+              Your requirements compiler in one workspace.
+            </p>
+            <button type="button" data-open-trial class="btn-shadow-primary mt-5 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 font-title text-title-sm text-on-primary hover:bg-secondary transition-colors duration-state-change">
+              <span>Try BriefReady free</span>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-6 md:col-span-7">
+            <div>
+              <p class="font-mono text-mono-sm uppercase tracking-wider text-on-surface-variant">Product</p>
+              <ul class="mt-3 flex flex-col gap-2 font-body text-body-sm text-on-surface-variant">
+                <li><a href="#features" class="hover:text-on-surface transition-colors">Workflow</a></li>
+                <li><a href="#engine" class="hover:text-on-surface transition-colors">Rules Engine</a></li>
+                <li><a href="#pricing" class="hover:text-on-surface transition-colors">Pricing</a></li>
+                <li><a href="#faq" class="hover:text-on-surface transition-colors">FAQ</a></li>
+              </ul>
+            </div>
+            <div>
+              <p class="font-mono text-mono-sm uppercase tracking-wider text-on-surface-variant">Modes</p>
+              <ul class="mt-3 flex flex-col gap-2 font-body text-body-sm text-on-surface-variant">
+                <li><a href="../compile-mode/CompileMode.html" class="hover:text-on-surface transition-colors">01. Compile</a></li>
+                <li><a href="../graph-mode/GraphMode.html" class="hover:text-on-surface transition-colors">02. Graph</a></li>
+                <li><a href="../resolve-mode/ResolveMode.html" class="hover:text-on-surface transition-colors">03. Resolve</a></li>
+                <li><a href="#workspace-preview" class="hover:text-on-surface transition-colors">Live Preview</a></li>
+              </ul>
+            </div>
+            <div>
+              <p class="font-mono text-mono-sm uppercase tracking-wider text-on-surface-variant">Account</p>
+              <ul class="mt-3 flex flex-col gap-2 font-body text-body-sm text-on-surface-variant">
+                <li><a href="../login/Login.html" class="hover:text-on-surface transition-colors">Sign in</a></li>
+                <li><a href="../signup/SignUp.html" class="hover:text-on-surface transition-colors">Create account</a></li>
+                <li><a href="#pricing" class="hover:text-on-surface transition-colors">Team trial</a></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Giant faded brand wordmark -->
+        <div aria-hidden="true" class="mt-12 select-none overflow-hidden">
+          <svg viewBox="0 0 1200 222" class="w-full h-auto">
+            <defs>
+              <linearGradient id="footer-wordmark-grad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#9A9AA6" stop-opacity="0.38"></stop>
+                <stop offset="100%" stop-color="#0E0E10" stop-opacity="0.04"></stop>
+              </linearGradient>
+            </defs>
+            <text x="600" y="182" text-anchor="middle" fill="url(#footer-wordmark-grad)" font-family="Instrument Sans, sans-serif" font-size="218" font-weight="700" letter-spacing="-7">briefready</text>
+          </svg>
+        </div>
+
+        <div class="mt-6 flex flex-col items-start justify-between gap-3 border-t border-outline-variant pt-6 font-mono text-mono-sm text-on-surface-variant sm:flex-row sm:items-center">
+          <p>© 2026 BriefReady. All rights reserved.</p>
+          <p>Python Rules Engine v1.4 · Graphite Minimalism</p>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Free Workspace Trial Modal -->
+    <div id="trial-modal" hidden role="dialog" aria-modal="true" aria-labelledby="trial-modal-title" class="fixed inset-0 z-50 flex items-center justify-center bg-surface/80 p-4 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-md border border-outline-variant bg-surface-container p-6">
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <h2 id="trial-modal-title" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">
+              Start your free workspace
+            </h2>
+            <p data-design-text-token="body-sm" class="mt-1 font-headline text-body-sm font-normal text-on-surface-variant">
+              Compile, map, and resolve in one workspace.
+            </p>
+          </div>
+          <button id="close-trial-modal" type="button" aria-label="Close dialog" class="rounded-full p-1 text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface">
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form id="trial-form" class="mt-5 flex flex-col gap-3" novalidate>
+          <div>
+            <label for="trial-email" data-design-text-token="label-sm" class="mb-1.5 block font-label text-label-sm text-on-surface">
+              Work email
+            </label>
+            <input id="trial-email" type="email" placeholder="alex@studio.com" class="w-full rounded-full border border-outline-variant bg-surface px-4 py-2.5 font-body text-body-md text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+            <p id="trial-email-error" hidden class="mt-1 font-body text-body-sm text-error">Enter a valid work email address.</p>
+          </div>
+          <button type="submit" class="btn-shadow-primary inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary px-6 py-3.5 font-title text-title-sm text-on-primary hover:bg-secondary transition-colors duration-state-change">
+            <span>Create free workspace</span>
+            <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+          </button>
+        </form>
+
+        <div id="trial-success" hidden class="mt-5 rounded-md border border-outline-variant bg-surface p-4 text-center">
+          <span class="material-symbols-outlined text-headline-lg text-success" aria-hidden="true">check_circle</span>
+          <p class="mt-2 font-title text-title-sm text-on-surface">Workspace invite sent</p>
+          <p id="trial-success-msg" class="mt-1 font-body text-body-sm text-on-surface-variant">Check your inbox to launch BriefReady.</p>
+          <a href="../compile-mode/CompileMode.html" class="btn-shadow-primary mt-4 inline-flex items-center justify-center rounded-full bg-primary px-5 py-2 font-label text-label-sm text-on-primary hover:bg-secondary">
+            Open workspace now
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var header = document.getElementById('site-header');
+      var bezel = document.getElementById('dashboard-bezel');
+      var mobileToggle = document.getElementById('mobile-menu-toggle');
+      var mobileDrawer = document.getElementById('mobile-drawer');
+      var statusText = document.getElementById('dash-status-text');
+
+      function updateScroll() {
+        var y = window.scrollY || 0;
+        if (header) {
+          if (y > 40) {
+            header.classList.add('is-compact', 'bg-surface-container/90');
+            header.classList.remove('bg-surface-container-low/85');
+          } else {
+            header.classList.remove('is-compact', 'bg-surface-container/90');
+            header.classList.add('bg-surface-container-low/85');
+          }
+        }
+        if (bezel) {
+          var progress = Math.max(0, Math.min(1, y / 280));
+          var deg = (10 * (1 - progress)).toFixed(2) + 'deg';
+          var scale = (0.97 + 0.03 * progress).toFixed(3);
+          var ty = (8 * (1 - progress)).toFixed(1) + 'px';
+          bezel.style.setProperty('--tilt-deg', deg);
+          bezel.style.setProperty('--tilt-scale', scale);
+          bezel.style.setProperty('--tilt-y', ty);
+        }
+      }
+
+      window.addEventListener('scroll', updateScroll, { passive: true });
+      updateScroll();
+
+      if (mobileToggle && mobileDrawer) {
+        mobileToggle.addEventListener('click', function () {
+          var isHidden = mobileDrawer.hasAttribute('hidden');
+          if (isHidden) {
+            mobileDrawer.removeAttribute('hidden');
+            mobileToggle.setAttribute('aria-expanded', 'true');
+          } else {
+            mobileDrawer.setAttribute('hidden', '');
+            mobileToggle.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+
+      // Interactive dashboard sidebar navigation & sub-panels
+      var navBtns = document.querySelectorAll('.dash-nav-btn');
+      var viewTitle = document.getElementById('dash-view-title');
+      var panels = {
+        overview: document.getElementById('panel-overview'),
+        compile: document.getElementById('panel-compile'),
+        graph: document.getElementById('panel-graph'),
+        resolve: document.getElementById('panel-resolve')
+      };
+
+      function showPanel(key) {
+        Object.keys(panels).forEach(function (k) {
+          if (panels[k]) {
+            if (k === key) {
+              panels[k].removeAttribute('hidden');
+              panels[k].classList.remove('dash-panel-enter');
+              void panels[k].offsetWidth;
+              panels[k].classList.add('dash-panel-enter');
+            } else {
+              panels[k].setAttribute('hidden', '');
+              panels[k].classList.remove('dash-panel-enter');
+            }
+          }
+        });
+      }
+
+      navBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          navBtns.forEach(function (b) {
+            b.classList.remove('bg-surface-container-high', 'border-outline-variant', 'text-on-surface');
+            b.classList.add('border-transparent', 'text-on-surface-variant');
+          });
+          btn.classList.add('bg-surface-container-high', 'border-outline-variant', 'text-on-surface');
+          btn.classList.remove('border-transparent', 'text-on-surface-variant');
+          var targetName = btn.getAttribute('data-dash-nav') || 'Overview';
+          if (viewTitle) viewTitle.textContent = targetName;
+          if (statusText) statusText.textContent = 'Viewing ' + targetName + ' · brief.txt';
+
+          var lower = targetName.toLowerCase();
+          if (lower === 'compile' || lower === 'diagnostics' || lower === 'rules engine') {
+            showPanel('compile');
+          } else if (lower === 'graph' || lower === 'requirements') {
+            showPanel('graph');
+          } else if (lower === 'resolve') {
+            showPanel('resolve');
+          } else {
+            showPanel('overview');
+          }
+        });
+      });
+
+      // Compile sub-panel: highlight brief lines on diagnostic click
+      document.querySelectorAll('.diag-select-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var lines = (btn.getAttribute('data-focus-lines') || '').split(',');
+          document.querySelectorAll('.brief-line').forEach(function (el) {
+            var ln = el.getAttribute('data-line');
+            if (lines.indexOf(ln) !== -1) {
+              el.classList.add('ring-2', 'ring-primary');
+            } else {
+              el.classList.remove('ring-2', 'ring-primary');
+            }
+          });
+        });
+      });
+
+      // Graph sub-panel: update node inspector on click
+      var miniGraphDetail = document.getElementById('mini-graph-detail');
+      document.querySelectorAll('.mini-graph-node').forEach(function (node) {
+        node.addEventListener('click', function () {
+          document.querySelectorAll('.mini-graph-node').forEach(function (n) {
+            n.classList.remove('ring-2', 'ring-primary');
+          });
+          node.classList.add('ring-2', 'ring-primary');
+          if (miniGraphDetail) {
+            miniGraphDetail.textContent = node.getAttribute('data-node-info') || '';
+          }
+        });
+      });
+
+      // Resolve sub-panel: apply fix and update metrics
+      var miniApplyFix = document.getElementById('mini-apply-fix');
+      var miniResolveBadge = document.getElementById('mini-resolve-badge');
+      if (miniApplyFix) {
+        miniApplyFix.addEventListener('click', function () {
+          if (miniResolveBadge) {
+            miniResolveBadge.textContent = '1 of 2 resolved';
+            miniResolveBadge.classList.remove('text-on-surface-variant');
+            miniResolveBadge.classList.add('text-success');
+          }
+          miniApplyFix.textContent = 'Verified · BR303 cleared';
+          setRevisionMode(true);
+        });
+      }
+
+      // Interactive Revision Toggle (Rev 01 vs Rev 02 Fixed)
+      var rev1Btn = document.getElementById('mode-rev1');
+      var rev2Btn = document.getElementById('mode-rev2');
+      var kpiReadiness = document.getElementById('kpi-readiness');
+      var kpiReadinessBadge = document.getElementById('kpi-readiness-badge');
+      var kpiErrors = document.getElementById('kpi-errors');
+      var kpiErrorsBadge = document.getElementById('kpi-errors-badge');
+      var kpiWarnings = document.getElementById('kpi-warnings');
+      var kpiWarningsBadge = document.getElementById('kpi-warnings-badge');
+      var revBadge = document.getElementById('dash-rev-badge');
+
+      var chartRev1Bar = document.getElementById('chart-rev1-bar');
+      var chartRev1Label = document.getElementById('chart-rev1-label');
+      var scanBar = document.getElementById('dash-scan-bar');
+
+      function triggerScanSweep() {
+        if (!scanBar) return;
+        scanBar.classList.remove('dash-scan-active');
+        void scanBar.offsetWidth;
+        scanBar.classList.add('dash-scan-active');
+      }
+
+      function setRevisionMode(isFixed) {
+        if (!rev1Btn || !rev2Btn) return;
+        triggerScanSweep();
+        if (isFixed) {
+          rev2Btn.classList.add('bg-surface-container-high', 'text-on-surface');
+          rev2Btn.classList.remove('text-on-surface-variant');
+          rev1Btn.classList.remove('bg-surface-container-high', 'text-on-surface');
+          rev1Btn.classList.add('text-on-surface-variant');
+          if (kpiReadiness) kpiReadiness.textContent = '94%';
+          if (kpiReadinessBadge) {
+            kpiReadinessBadge.textContent = '+29.0%';
+            kpiReadinessBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-success tabular-nums';
+          }
+          if (kpiErrors) kpiErrors.textContent = '0';
+          if (kpiErrorsBadge) {
+            kpiErrorsBadge.textContent = 'Clear';
+            kpiErrorsBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-success tabular-nums';
+          }
+          if (kpiWarnings) kpiWarnings.textContent = '0';
+          if (kpiWarningsBadge) {
+            kpiWarningsBadge.textContent = 'Verified';
+            kpiWarningsBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-success tabular-nums';
+          }
+          if (chartRev1Bar) {
+            chartRev1Bar.style.height = '94%';
+            chartRev1Bar.classList.remove('bg-primary');
+            chartRev1Bar.classList.add('bg-success');
+          }
+          if (chartRev1Label) chartRev1Label.textContent = 'Rev 02';
+          if (selectedLabel) selectedLabel.textContent = 'Rev 02 · Resolved';
+          if (selectedVal) selectedVal.textContent = '94% readiness';
+          if (revBadge) revBadge.textContent = 'Rev 02 · brief.txt';
+          if (statusText) statusText.textContent = 'All diagnostics resolved in Rev 02';
+        } else {
+          rev1Btn.classList.add('bg-surface-container-high', 'text-on-surface');
+          rev1Btn.classList.remove('text-on-surface-variant');
+          rev2Btn.classList.remove('bg-surface-container-high', 'text-on-surface');
+          rev2Btn.classList.add('text-on-surface-variant');
+          if (kpiReadiness) kpiReadiness.textContent = '65%';
+          if (kpiReadinessBadge) {
+            kpiReadinessBadge.textContent = '+14.2%';
+            kpiReadinessBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-warning tabular-nums';
+          }
+          if (kpiErrors) kpiErrors.textContent = '1';
+          if (kpiErrorsBadge) {
+            kpiErrorsBadge.textContent = 'BR303';
+            kpiErrorsBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-error tabular-nums';
+          }
+          if (kpiWarnings) kpiWarnings.textContent = '1';
+          if (kpiWarningsBadge) {
+            kpiWarningsBadge.textContent = 'BR101';
+            kpiWarningsBadge.className = 'inline-flex items-center gap-1 rounded-full border border-outline-variant bg-surface px-2 py-0.5 font-mono text-mono-sm text-warning tabular-nums';
+          }
+          if (chartRev1Bar) {
+            chartRev1Bar.style.height = '65%';
+            chartRev1Bar.classList.remove('bg-success');
+            chartRev1Bar.classList.add('bg-primary');
+          }
+          if (chartRev1Label) chartRev1Label.textContent = 'Rev 01';
+          if (selectedLabel) selectedLabel.textContent = 'Rev 01 · Line 3–4';
+          if (selectedVal) selectedVal.textContent = '65% readiness';
+          if (revBadge) revBadge.textContent = 'Rev 01 · brief.txt';
+          if (statusText) statusText.textContent = 'Python Rules Engine active';
+        }
+      }
+
+      if (rev1Btn) rev1Btn.addEventListener('click', function () { setRevisionMode(false); });
+      if (rev2Btn) rev2Btn.addEventListener('click', function () { setRevisionMode(true); });
+
+      // Interactive chart bars
+      var barData = [
+        { label: 'v0.1 · Initial draft', val: '32% readiness' },
+        { label: 'v0.2 · Added auth', val: '44% readiness' },
+        { label: 'v0.3 · Checkout flow', val: '51% readiness' },
+        { label: 'v0.4 · Search spec', val: '58% readiness' },
+        { label: 'Rev 01 · Line 3–4', val: '65% readiness' },
+        { label: 'Target · Resolved', val: '94% readiness' }
+      ];
+      var selectedLabel = document.getElementById('chart-selected-label');
+      var selectedVal = document.getElementById('chart-selected-val');
+      document.querySelectorAll('.chart-bar').forEach(function (bar) {
+        bar.addEventListener('click', function () {
+          var idx = parseInt(bar.getAttribute('data-bar-idx') || '4', 10);
+          var pt = barData[idx] || barData[4];
+          if (selectedLabel) selectedLabel.textContent = pt.label;
+          if (selectedVal) selectedVal.textContent = pt.val;
+        });
+      });
+
+      // Compile, Bell, Verify buttons
+      var compileBtn = document.getElementById('dash-compile-btn');
+      if (compileBtn) {
+        compileBtn.addEventListener('click', function () {
+          triggerScanSweep();
+          if (statusText) statusText.textContent = 'Compiled brief.txt · 1 error, 1 warning';
+        });
+      }
+      var bellBtn = document.getElementById('dash-bell-btn');
+      if (bellBtn) {
+        bellBtn.addEventListener('click', function () {
+          if (statusText) statusText.textContent = 'BR303 conflict flagged on lines 3–4';
+        });
+      }
+      var exportBtn = document.getElementById('dash-export-btn');
+      if (exportBtn) {
+        exportBtn.addEventListener('click', function () {
+          setRevisionMode(true);
+        });
+      }
+
+      // Trial Modal
+      var trialModal = document.getElementById('trial-modal');
+      var closeTrial = document.getElementById('close-trial-modal');
+      var trialForm = document.getElementById('trial-form');
+      var trialEmail = document.getElementById('trial-email');
+      var trialError = document.getElementById('trial-email-error');
+      var trialSuccess = document.getElementById('trial-success');
+      var trialSuccessMsg = document.getElementById('trial-success-msg');
+
+      document.querySelectorAll('[data-open-trial]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (trialModal) trialModal.removeAttribute('hidden');
+          if (trialForm) trialForm.removeAttribute('hidden');
+          if (trialSuccess) trialSuccess.setAttribute('hidden', '');
+          if (trialError) trialError.setAttribute('hidden', '');
+        });
+      });
+
+      if (closeTrial && trialModal) {
+        closeTrial.addEventListener('click', function () {
+          trialModal.setAttribute('hidden', '');
+        });
+        trialModal.addEventListener('click', function (e) {
+          if (e.target === trialModal) trialModal.setAttribute('hidden', '');
+        });
+      }
+
+      if (trialForm) {
+        trialForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var val = (trialEmail && trialEmail.value || '').trim();
+          if (!val || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+            if (trialError) trialError.removeAttribute('hidden');
+            return;
+          }
+          if (trialError) trialError.setAttribute('hidden', '');
+          trialForm.setAttribute('hidden', '');
+          if (trialSuccess) trialSuccess.removeAttribute('hidden');
+          if (trialSuccessMsg) trialSuccessMsg.textContent = 'Check ' + val + ' to launch your BriefReady workspace.';
+        });
+      }
+
+      // Pricing billing interval toggle
+      var billingMonthly = document.getElementById('billing-monthly');
+      var billingAnnual = document.getElementById('billing-annual');
+      var teamPrice = document.getElementById('team-price');
+      var teamPeriod = document.getElementById('team-period');
+      if (billingMonthly && billingAnnual) {
+        billingMonthly.addEventListener('click', function () {
+          billingMonthly.classList.add('bg-graphite-950', 'text-graphite-50');
+          billingMonthly.classList.remove('text-graphite-500');
+          billingAnnual.classList.remove('bg-graphite-950', 'text-graphite-50');
+          billingAnnual.classList.add('text-graphite-500');
+          if (teamPrice) teamPrice.textContent = '$24';
+          if (teamPeriod) teamPeriod.textContent = '/ seat / month';
+        });
+        billingAnnual.addEventListener('click', function () {
+          billingAnnual.classList.add('bg-graphite-950', 'text-graphite-50');
+          billingAnnual.classList.remove('text-graphite-500');
+          billingMonthly.classList.remove('bg-graphite-950', 'text-graphite-50');
+          billingMonthly.classList.add('text-graphite-500');
+          if (teamPrice) teamPrice.textContent = '$19';
+          if (teamPeriod) teamPeriod.textContent = '/ seat / month, billed annually';
+        });
+      }
+
+      // Blur Highlight (@reactbits-starter/blur-highlight-tw) for Compile Mode explanation
+      var blurRoot = document.getElementById('compile-blur-highlight');
+      var replayBlurBtn = document.getElementById('replay-blur-highlight');
+      if (blurRoot) {
+        var blurMarks = blurRoot.querySelectorAll('.blur-highlight-mark');
+        var clearBlurHover = function () {
+          blurRoot.classList.remove('has-hover-focus');
+          blurMarks.forEach(function (m) { m.classList.remove('is-hovered'); });
+        };
+        blurMarks.forEach(function (mark) {
+          var activate = function () {
+            clearBlurHover();
+            blurRoot.classList.add('has-hover-focus');
+            mark.classList.add('is-hovered');
+          };
+          mark.addEventListener('mouseenter', activate);
+          mark.addEventListener('focus', activate);
+          mark.addEventListener('mouseleave', clearBlurHover);
+          mark.addEventListener('blur', clearBlurHover);
+        });
+
+        var triggerBlurReveal = function () {
+          blurRoot.classList.remove('is-revealed');
+          void blurRoot.offsetWidth;
+          window.setTimeout(function () {
+            blurRoot.classList.add('is-revealed');
+          }, 45);
+        };
+
+        if (replayBlurBtn) {
+          replayBlurBtn.addEventListener('click', triggerBlurReveal);
+        }
+
+        if ('IntersectionObserver' in window) {
+          var hasPlayedOnce = false;
+          var blurObserver = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting && !hasPlayedOnce) {
+                hasPlayedOnce = true;
+                triggerBlurReveal();
+                blurObserver.disconnect();
+              }
+            });
+          }, { threshold: 0.35 });
+          blurObserver.observe(blurRoot);
+        }
+      }
+      // Ghost Type (@reactbits-starter/ghost-type-tw) interactive headline
+      var ghostRoot = document.getElementById('ghost-type-root');
+      var ghostComp = document.getElementById('ghost-type-completion');
+      var ghostCaret = document.getElementById('ghost-type-caret');
+      var ghostTab = document.getElementById('ghost-type-tab');
+      if (ghostRoot && ghostComp && ghostCaret && ghostTab) {
+        var completions = [
+          'catch conflicts before code.',
+          'map every dependency.',
+          'resolve ambiguity in one diff.',
+          'pass the traceability gate.'
+        ];
+        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (prefersReduced) {
+          ghostComp.textContent = completions[0];
+          ghostComp.classList.add('is-accepted');
+          ghostTab.classList.add('is-hidden');
+        } else {
+          var compIdx = 0;
+          var phase = 'ghost'; // 'thinking' | 'streaming' | 'ghost' | 'accepted' | 'selecting'
+          var isPaused = false;
+          var timerId = null;
+
+          var clearGhostTimer = function () {
+            if (timerId) {
+              window.clearTimeout(timerId);
+              timerId = null;
+            }
+          };
+
+          var schedule = function (fn, delay) {
+            clearGhostTimer();
+            if (isPaused) return;
+            timerId = window.setTimeout(fn, delay);
+          };
+
+          var acceptCurrent = function () {
+            phase = 'accepted';
+            ghostTab.classList.add('is-pressed');
+            ghostComp.textContent = completions[compIdx];
+            ghostComp.classList.remove('is-selecting');
+            ghostComp.classList.add('is-accepted');
+            ghostCaret.classList.add('is-blinking');
+            window.setTimeout(function () {
+              ghostTab.classList.remove('is-pressed');
+              ghostTab.classList.add('is-hidden');
+            }, 180);
+            schedule(selectAndClear, 1800);
+          };
+
+          var selectAndClear = function () {
+            phase = 'selecting';
+            ghostComp.classList.add('is-selecting');
+            schedule(function () {
+              ghostComp.textContent = '';
+              ghostComp.classList.remove('is-accepted', 'is-selecting');
+              compIdx = (compIdx + 1) % completions.length;
+              startThinking();
+            }, 260);
+          };
+
+          var startThinking = function () {
+            phase = 'thinking';
+            ghostCaret.classList.add('is-blinking');
+            ghostTab.classList.add('is-hidden');
+            schedule(function () {
+              streamCompletion(completions[compIdx]);
+            }, 520);
+          };
+
+          var streamCompletion = function (sentence) {
+            phase = 'streaming';
+            ghostCaret.classList.remove('is-blinking');
+            var words = sentence.split(' ');
+            var wordIdx = 0;
+            ghostComp.textContent = '';
+            ghostComp.classList.remove('is-accepted', 'is-selecting');
+
+            var stepWord = function () {
+              if (isPaused) return;
+              wordIdx += 1;
+              ghostComp.textContent = words.slice(0, wordIdx).join(' ');
+              if (wordIdx < words.length) {
+                schedule(stepWord, 75);
+              } else {
+                phase = 'ghost';
+                ghostCaret.classList.add('is-blinking');
+                ghostTab.classList.remove('is-hidden');
+                schedule(acceptCurrent, 1200);
+              }
+            };
+            stepWord();
+          };
+
+          var handleInteract = function () {
+            clearGhostTimer();
+            if (phase === 'streaming' || phase === 'ghost' || phase === 'thinking') {
+              acceptCurrent();
+            } else {
+              ghostComp.textContent = '';
+              ghostComp.classList.remove('is-accepted', 'is-selecting');
+              compIdx = (compIdx + 1) % completions.length;
+              startThinking();
+            }
+          };
+
+          ghostRoot.addEventListener('click', handleInteract);
+          ghostRoot.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ' || e.key === 'Tab') {
+              e.preventDefault();
+              handleInteract();
+            }
+          });
+          ghostRoot.addEventListener('mouseenter', function () {
+            isPaused = true;
+            clearGhostTimer();
+          });
+          ghostRoot.addEventListener('mouseleave', function () {
+            isPaused = false;
+            if (phase === 'ghost') schedule(acceptCurrent, 800);
+            else if (phase === 'accepted') schedule(selectAndClear, 1000);
+            else if (phase === 'thinking' || phase === 'streaming') streamCompletion(completions[compIdx]);
+            else if (phase === 'selecting') selectAndClear();
+          });
+
+          if ('IntersectionObserver' in window) {
+            var ghostStarted = false;
+            var ghostObserver = new IntersectionObserver(function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting && !ghostStarted) {
+                  ghostStarted = true;
+                  schedule(acceptCurrent, 1100);
+                  ghostObserver.disconnect();
+                }
+              });
+            }, { threshold: 0.35 });
+            ghostObserver.observe(ghostRoot);
+          } else {
+            schedule(acceptCurrent, 1100);
+          }
+        }
+      }
+      // Text Path (@reactbits-starter/text-path-tw) smooth flow + hover slow + drag
+      var textPathStage = document.getElementById('text-path-stage');
+      var textPathEl = document.getElementById('briefready-text-path');
+      if (textPathStage && textPathEl) {
+        var reducedMotionTP = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reducedMotionTP) {
+          var tpOffset = 0;
+          var tpBaseSpeed = 0.018; // % per frame (~21s full loop)
+          var tpSpeedMult = 1;
+          var tpDragging = false;
+          var tpLastX = 0;
+          var tpLastTime = 0;
+
+          var tickTextPath = function (now) {
+            if (!tpLastTime) tpLastTime = now;
+            var dt = Math.min(48, now - tpLastTime);
+            tpLastTime = now;
+            if (!tpDragging) {
+              tpOffset -= tpBaseSpeed * tpSpeedMult * (dt / 16.67);
+              if (tpOffset <= -50) tpOffset += 50;
+              if (tpOffset > 0) tpOffset -= 50;
+              textPathEl.setAttribute('startOffset', tpOffset.toFixed(3) + '%');
+            }
+            window.requestAnimationFrame(tickTextPath);
+          };
+
+          textPathStage.addEventListener('mouseenter', function () { tpSpeedMult = 0.3; });
+          textPathStage.addEventListener('mouseleave', function () {
+            tpSpeedMult = 1;
+            tpDragging = false;
+          });
+          textPathStage.addEventListener('pointerdown', function (e) {
+            tpDragging = true;
+            tpLastX = e.clientX;
+          });
+          window.addEventListener('pointermove', function (e) {
+            if (!tpDragging) return;
+            var dx = e.clientX - tpLastX;
+            tpLastX = e.clientX;
+            tpOffset += dx * 0.05;
+            if (tpOffset <= -50) tpOffset += 50;
+            if (tpOffset > 0) tpOffset -= 50;
+            textPathEl.setAttribute('startOffset', tpOffset.toFixed(3) + '%');
+          });
+          window.addEventListener('pointerup', function () { tpDragging = false; });
+
+          window.requestAnimationFrame(tickTextPath);
+        }
+      }
+    })();
+  </script>
+
+
+<script>
+  // Keep the supplied design intact while routing account and workspace actions
+  // through the BriefReady application.
+  document.addEventListener('click', function (event) {
+    var target = event.target.closest('[data-open-trial], a[href]');
+    if (!target) return;
+    var href = target.getAttribute('href') || '';
+    var action = target.hasAttribute('data-open-trial') || href.includes('/signup/')
+      ? 'signup' : href.includes('/login/') ? 'login'
+      : /\/(compile-mode|graph-mode|resolve-mode)\//.test(href) ? 'workspace' : null;
+    if (!action) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    window.parent.postMessage({type:'briefready-landing-action', action:action}, window.location.origin);
+  }, true);
+</script>
+<script>
+(function(){
+  var stage=document.querySelector('.feature-orbit-stage');
+  var rotor=stage&&stage.querySelector('.feature-orbit-rotor');
+  if(!stage||!rotor)return;
+  var items=Array.from(rotor.querySelectorAll('.feature-orbit-item'));
+  var elapsed=0,last=0;
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
+  function draw(time){
+    if(last&&!reduced.matches)elapsed+=Math.min(time-last,100);
+    last=time;
+    var w=stage.clientWidth,h=stage.clientHeight;
+    var cx=w/2,cy=h*.78,rx=Math.min(w*.44,445),ry=rx;
+    items.forEach(function(item,i){
+      var phase=((i+.5)/items.length+elapsed/48000)%1;
+      var angle=-Math.PI/2+phase*Math.PI;
+      item.style.left=(cx+Math.sin(angle)*rx)+'px';
+      item.style.top=(cy-Math.cos(angle)*ry)+'px';
+      item.style.opacity=String(Math.min(1,Math.max(.08,Math.sin(phase*Math.PI)*2.8)));
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+})();
+</script>
+<script>
+(function(){
+  var cards=Array.from(document.querySelectorAll('.faq-card'));
+  cards.forEach(function(card){
+    card.querySelector('.faq-question').addEventListener('click',function(){
+      var shouldOpen=!card.classList.contains('is-open');
+      cards.forEach(function(other){
+        var open=other===card&&shouldOpen;
+        other.classList.toggle('is-open',open);
+        other.querySelector('.faq-question').setAttribute('aria-expanded',String(open));
+        other.querySelector('.faq-answer').setAttribute('aria-hidden',String(!open));
+      });
+    });
+  });
+})();
+</script>
+</body></html>
