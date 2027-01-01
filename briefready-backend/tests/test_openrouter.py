@@ -9,6 +9,11 @@ from app.engine import RequirementEngine, llm_draft
 
 
 class OpenRouterConfigurationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_openrouter_key_takes_priority_for_openrouter_endpoint(self):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "fresh-key"}):
+            settings = Settings(llm_api_key="stale-key", llm_base_url="https://openrouter.ai/api/v1")
+            self.assertEqual(settings.effective_llm_api_key, "fresh-key")
+
     async def test_protocol_failure_reports_safe_fallback_reason(self):
         settings = Settings(analysis_mode="hybrid", llm_api_key="test-key", llm_model="openai/gpt-oss-20b:free")
         with patch("app.engine.llm_draft", side_effect=httpx.LocalProtocolError("sensitive request details")):
