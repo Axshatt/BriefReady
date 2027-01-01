@@ -419,8 +419,9 @@ class RequirementEngine:
                 semantic = await llm_draft(raw, self.settings)
                 draft = merge_deterministic_checks(semantic, rules_draft(raw))
                 return materialize(draft, "llm", decisions, "Semantic AI analysis checked alongside deterministic compiler rules.")
-            except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError, ImportError):
-                log.warning("LLM analysis unavailable or invalid; using deterministic fallback")
+            except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError, ImportError) as exc:
+                status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
+                log.warning("LLM analysis unavailable or invalid; using deterministic fallback (error_type=%s, provider_status=%s)", type(exc).__name__, status)
                 return materialize(rules_draft(raw), "rules", decisions, "AI analysis unavailable; deterministic fallback used.")
         return materialize(rules_draft(raw), "rules", decisions, "Python rules are active. Optional hybrid mode requires explicit configuration and API credentials.")
 
