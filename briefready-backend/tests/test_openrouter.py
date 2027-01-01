@@ -2,12 +2,21 @@ import json
 import os
 import unittest
 from unittest.mock import patch
+import httpx
 
 from app.config import Settings
-from app.engine import llm_draft
+from app.engine import RequirementEngine, llm_draft
 
 
 class OpenRouterConfigurationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_protocol_failure_reports_safe_fallback_reason(self):
+        settings = Settings(analysis_mode="hybrid", llm_api_key="test-key", llm_model="openai/gpt-oss-20b:free")
+        with patch("app.engine.llm_draft", side_effect=httpx.LocalProtocolError("sensitive request details")):
+            result = await RequirementEngine(settings).compile("Users can upload files.")
+        self.assertEqual(result.engine, "rules")
+        self.assertIn("configuration is invalid", result.notice)
+        self.assertNotIn("sensitive", result.notice)
+
     async def test_vault_environment_key_is_used_for_reasoning_request(self):
         raw = "Users must upload files."
         settings = Settings(

@@ -422,7 +422,21 @@ class RequirementEngine:
             except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError, ImportError) as exc:
                 status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
                 log.warning("LLM analysis unavailable or invalid; using deterministic fallback (error_type=%s, provider_status=%s)", type(exc).__name__, status)
-                return materialize(rules_draft(raw), "rules", decisions, "AI analysis unavailable; deterministic fallback used.")
+                if status in (401, 403):
+                    reason = "AI provider rejected the server credentials."
+                elif status == 402:
+                    reason = "AI provider account has insufficient credit."
+                elif status == 429:
+                    reason = "AI provider rate limit reached."
+                elif status is not None:
+                    reason = f"AI provider rejected the request (HTTP {status})."
+                elif isinstance(exc, httpx.LocalProtocolError):
+                    reason = "AI request configuration is invalid."
+                elif isinstance(exc, httpx.RequestError):
+                    reason = "AI provider connection failed."
+                else:
+                    reason = "AI provider returned an invalid response."
+                return materialize(rules_draft(raw), "rules", decisions, reason + " Deterministic fallback used.")
         return materialize(rules_draft(raw), "rules", decisions, "Python rules are active. Optional hybrid mode requires explicit configuration and API credentials.")
 
     def resolve(self, analysis: Analysis, question_id: str, answer: str) -> Analysis:
