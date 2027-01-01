@@ -9,10 +9,41 @@ from app.engine import RequirementEngine, llm_draft
 
 
 class OpenRouterConfigurationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_auth_rejection_retries_other_configured_key(self):
+        raw = "Users must upload files."
+        settings = Settings(analysis_mode="hybrid", llm_api_key="second-key", llm_model="openai/gpt-oss-20b:free",
+                            llm_base_url="https://openrouter.ai/api/v1")
+        used_keys = []
+
+        class Response:
+            def __init__(self, status_code):
+                self.status_code = status_code
+
+            def raise_for_status(self):
+                if self.status_code != 200:
+                    raise httpx.HTTPStatusError("rejected", request=httpx.Request("POST", "https://openrouter.ai/api/v1/chat/completions"), response=httpx.Response(self.status_code))
+
+            def json(self):
+                return {"choices": [{"message": {"content": json.dumps({"requirements": [{"title": "Upload", "description": raw, "source_text": raw, "kind": "functional"}], "issues": [], "dependencies": []})}}]}
+
+        class Client:
+            async def __aenter__(self): return self
+            async def __aexit__(self, *_): pass
+            async def post(self, url, *, headers, json):
+                used_keys.append(headers["Authorization"])
+                return Response(401 if len(used_keys) == 1 else 200)
+
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "first-key"}):
+            with patch("app.engine.httpx.AsyncClient", return_value=Client()):
+                draft = await llm_draft(raw, settings)
+        self.assertEqual(len(draft.requirements), 1)
+        self.assertEqual(used_keys, ["Bearer first-key", "Bearer second-key"])
+
     async def test_openrouter_key_takes_priority_for_openrouter_endpoint(self):
         with patch.dict(os.environ, {"OPENROUTER_API_KEY": "fresh-key"}):
             settings = Settings(llm_api_key="stale-key", llm_base_url="https://openrouter.ai/api/v1")
             self.assertEqual(settings.effective_llm_api_key, "fresh-key")
+            self.assertEqual(settings.llm_api_keys, ["fresh-key", "stale-key"])
 
     async def test_protocol_failure_reports_safe_fallback_reason(self):
         settings = Settings(analysis_mode="hybrid", llm_api_key="test-key", llm_model="openai/gpt-oss-20b:free")

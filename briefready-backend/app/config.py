@@ -45,10 +45,12 @@ class Settings(BaseSettings):
 
     @property
     def effective_llm_api_key(self) -> str | None:
+        return self.llm_api_keys[0] if self.llm_api_keys else None
+
+    @property
+    def llm_api_keys(self) -> list[str]:
+        configured = "".join(self.llm_api_key.get_secret_value().split()) if self.llm_api_key else ""
+        openrouter = "".join((os.environ.get("OPENROUTER_API_KEY") or "").split())
         if self.llm_base_url.rstrip("/") == "https://openrouter.ai/api/v1":
-            openrouter_key = "".join((os.environ.get("OPENROUTER_API_KEY") or "").split())
-            if openrouter_key:
-                return openrouter_key
-        if self.llm_api_key and self.llm_api_key.get_secret_value():
-            return "".join(self.llm_api_key.get_secret_value().split()) or None
-        return "".join((os.environ.get("OPENROUTER_API_KEY") or "").split()) or None
+            return list(dict.fromkeys(key for key in (openrouter, configured) if key))
+        return [configured] if configured else []

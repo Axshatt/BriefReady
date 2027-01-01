@@ -263,11 +263,14 @@ async def llm_draft(raw: str, settings: Settings) -> Draft:
     }
     if settings.llm_base_url.rstrip("/") == "https://openrouter.ai/api/v1":
         payload["reasoning"] = {"enabled": True}
-    headers = {"Authorization": f"Bearer {settings.effective_llm_api_key}"}
     async with httpx.AsyncClient(timeout=settings.llm_timeout) as client:
-        response = await client.post(settings.llm_base_url.rstrip("/") + "/chat/completions", headers=headers, json=payload)
-        response.raise_for_status()
-        draft = Draft.model_validate_json(response.json()["choices"][0]["message"]["content"])
+        for index, key in enumerate(settings.llm_api_keys):
+            response = await client.post(settings.llm_base_url.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=payload)
+            if getattr(response, "status_code", None) in (401, 403) and index + 1 < len(settings.llm_api_keys):
+                continue
+            response.raise_for_status()
+            draft = Draft.model_validate_json(response.json()["choices"][0]["message"]["content"])
+            break
     if not draft.requirements or any(r.source_text not in raw for r in draft.requirements):
         raise ValueError("LLM requirements lacked source evidence")
     n = len(draft.requirements)
