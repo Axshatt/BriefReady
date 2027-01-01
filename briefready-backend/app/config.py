@@ -46,5 +46,5 @@ class Settings(BaseSettings):
     @property
     def effective_llm_api_key(self) -> str | None:
         if self.llm_api_key and self.llm_api_key.get_secret_value():
-            return self.llm_api_key.get_secret_value()
-        return os.environ.get("OPENROUTER_API_KEY") or None
+            return self.llm_api_key.get_secret_value().strip() or None
+        return (os.environ.get("OPENROUTER_API_KEY") or "").strip() or None
