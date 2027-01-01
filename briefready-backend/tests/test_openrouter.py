@@ -41,7 +41,7 @@ class OpenRouterConfigurationTests(unittest.IsolatedAsyncioTestCase):
                 calls.append((url, headers, json))
                 return Response()
 
-        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "  test-only-vault-key\n"}):
+        with patch.dict(os.environ, {"OPENROUTER_API_KEY": "  test-only-\n vault-key\n"}):
             self.assertTrue(settings.llm_enabled)
             with patch("app.engine.httpx.AsyncClient", return_value=Client()):
                 draft = await llm_draft(raw, settings)
