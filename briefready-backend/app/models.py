@@ -93,6 +93,12 @@ class Analysis(BaseModel):
     ready: bool
 
 
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str
+    created_at: datetime
+
+
 class Project(BaseModel):
     id: str
     title: str
@@ -101,6 +107,7 @@ class Project(BaseModel):
     created_at: datetime
     updated_at: datetime
     analysis: Analysis
+    chat_messages: list[ChatMessage] = Field(default_factory=list)
 
 
 class ProjectSummary(BaseModel):
@@ -128,6 +135,11 @@ class UpdateProject(CleanInput):
 class CompileProject(CleanInput):
     raw_brief: str | None = Field(default=None, min_length=5, max_length=20000)
     expected_revision: int | None = Field(default=None, ge=1)
+
+
+class ChatTurn(CleanInput):
+    message: str = Field(min_length=1, max_length=4000)
+    expected_revision: int = Field(ge=1)
 
 
 class SubmitAnswer(CleanInput):

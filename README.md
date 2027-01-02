@@ -45,7 +45,7 @@ npm ci
 npm run dev
 ```
 
-Open **[http://127.0.0.1:5173](http://127.0.0.1:5173)**. Choose **Explore workspace**, then **Continue to local workspace** if prompted.
+Open **[http://127.0.0.1:5173](http://127.0.0.1:5173)**. The local frontend uses the deployed backend for login, signup, and project data by default. Sign in or create an account to continue.
 
 ### Try it
 

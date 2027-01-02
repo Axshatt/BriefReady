@@ -4,10 +4,9 @@ A graphite-colored requirements workspace built with React, Vite, TypeScript, Zu
 
 ## Local development
 
-1. Start FastAPI using the instructions in the root README.
-2. Run `npm ci` and `npm run dev`.
+1. Run `npm ci` and `npm run dev`. The local dev server proxies API calls to the deployed backend.
 3. Open http://127.0.0.1:5173.
-4. Sign in with a configured Supabase account, or choose the local demo only when the backend is explicitly running in dev mode.
+4. Sign in or create an account using the deployed backend.
 5. New project → load sample or enter a brief → Compile brief → Graph / Resolve → Export.
 
 The source editor uses a lightweight, offline-friendly line-numbered textarea rather than a CDN-hosted editor. Diagnostics and evidence spans, graph edges, impact reports, and validated fixes come from existing API endpoints, with no mock analysis. Uncompiled source edits disable export and prevent switching to Graph / Resolve for that revision.

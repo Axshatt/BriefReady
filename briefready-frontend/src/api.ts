@@ -28,6 +28,7 @@ export const api={
   rename:(id:string,title:string)=>request<Project>(url(id),{method:'PATCH',body:JSON.stringify({title})}),
   remove:(id:string)=>request<void>(url(id),{method:'DELETE'}),
   compile:(id:string,raw_brief:string,expected_revision:number)=>post<Project>(url(id,'/compile'),{raw_brief,expected_revision}),
+  chat:(id:string,message:string,expected_revision:number)=>post<Project>(url(id,'/chat'),{message,expected_revision}),
   report:(id:string)=>request<CompileReport>(url(id,'/diagnostics')),
   graph:(id:string)=>request<GraphReport>(url(id,'/graph')),
   impact:(id:string,rid:string)=>request<Impact>(url(id,`/graph/impact/${encodeURIComponent(rid)}`)),

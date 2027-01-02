@@ -12,6 +12,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bell,
+  Bot,
   BookOpen,
   Check,
   CheckCircle2,
@@ -53,7 +54,7 @@ import {
   type Node,
   type Edge,
 } from "@xyflow/react";
-import { api, bindSession, updateSession } from "./api";
+import { api, ApiError, bindSession, updateSession } from "./api";
 import { Landing } from "./Landing";
 import { ProjectsView } from "./ProjectsView";
 import { useWorkspace } from "./store";
@@ -680,6 +681,7 @@ function DiagnosticCard({
 function CompileView({
   busy,
   onCompile,
+  onChat,
   title,
   setTitle,
   onMode,
@@ -688,6 +690,7 @@ function CompileView({
 }: {
   busy: boolean;
   onCompile: () => void;
+  onChat: (message: string) => Promise<void>;
   title: string;
   setTitle: (s: string) => void;
   onMode: (m: Mode) => void;
@@ -698,6 +701,10 @@ function CompileView({
     useWorkspace();
   const [tab, setTab] = useState<"problems" | "requirements">("problems");
   const [simpleView, setSimpleView] = useState(true);
+  const [chatInput, setChatInput] = useState("");
+  const [showAllTemplates, setShowAllTemplates] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const conversationEnd = useRef<HTMLDivElement>(null);
   const [span, setSpan] = useState<SourceSpan | null>(focusSpan);
   const dirty = draft !== (project?.raw_brief ?? "");
   const diagnostics = report?.diagnostics ?? [];
@@ -712,39 +719,81 @@ function CompileView({
     set({ selectedDiagnostic: d.id });
     setSpan(d.evidence[0] ?? null);
   };
+  const sendChat = async (event: FormEvent) => {
+    event.preventDefault();
+    const message = chatInput.trim();
+    if (!message || busy) return;
+    try {
+      await onChat(message);
+      setChatInput("");
+    } catch {
+      // App-level request handling displays the error; keep the user's draft.
+    }
+  };
+  const quickPrompts = [
+    { label: "Check checkout conflicts", prompt: "Allow guest checkout. Login is mandatory for checkout." },
+    { label: "Audit search latency", prompt: "Search must be fast across 50k SKUs." },
+    { label: "Verify catalog gate", prompt: "Users can browse products and save a wishlist." },
+  ];
+  const templates = [
+    { title: "SaaS & Billing", detail: "Subscriptions, team seats, and Stripe webhooks", icon: Layers3, prompt: "Build a SaaS web app with tiered monthly and annual billing, team seat invitations, role-based access, and Stripe webhook sync." },
+    { title: "E-Commerce Store", detail: "Catalog search, wishlists, and guest checkout", icon: FolderOpen, prompt: "Create an online storefront with 50k SKU search, saved wishlists, promo code stacking rules, and sub-200ms guest checkout." },
+    { title: "Portfolio & Studio", detail: "Case studies, service tiers, and inquiry flow", icon: FileText, prompt: "Design a studio portfolio website with filterable case studies, interactive project previews, service tiers, and a contact intake flow." },
+    { title: "Booking Platform", detail: "Calendar slots, deposit holds, and host payouts", icon: Clock3, prompt: "Build a two-sided booking website with real-time calendar availability, 20% deposit holds, cancellation windows, and automated host payouts." },
+    { title: "Learning Platform", detail: "Courses, lessons, quizzes, and progress", icon: BookOpen, prompt: "Build a learning platform where instructors publish courses and lessons, students take quizzes, and both can track completion and progress." },
+    { title: "Community Forum", detail: "Discussions, moderation, and member roles", icon: CircleHelp, prompt: "Create a community forum with topic-based discussions, replies, search, member roles, and moderator review tools." },
+    { title: "Analytics Dashboard", detail: "Metrics, filters, reports, and exports", icon: Activity, prompt: "Build an analytics dashboard with configurable metrics, date and segment filters, scheduled reports, and CSV exports." },
+    { title: "Event Website", detail: "Registration, tickets, schedules, and updates", icon: Bell, prompt: "Create an event website with attendee registration, ticket tiers, a session schedule, organizer updates, and check-in tools." },
+    { title: "Healthcare Portal", detail: "Appointments, records, and patient access", icon: CheckCircle2, prompt: "Build a patient portal for appointment requests, secure access to visit summaries, care team messages, and staff administration. Clarify privacy and compliance requirements before implementation." },
+    { title: "Job Board", detail: "Listings, applications, and employer tools", icon: Search, prompt: "Build a job board where employers publish and manage listings, candidates search and apply, and both receive status notifications." },
+    { title: "Inventory Manager", detail: "Stock levels, suppliers, and reorder alerts", icon: Layers3, prompt: "Create an inventory management app with product stock levels, supplier records, low-stock alerts, and purchase order tracking." },
+    { title: "Restaurant Ordering", detail: "Menus, online orders, and pickup windows", icon: FolderOpen, prompt: "Build a restaurant ordering website with editable menus, online orders, pickup scheduling, order status, and staff controls." },
+  ];
   if (simpleView) {
-    const questions = queue?.items ?? [];
-    return (
-      <div className="compile-chat">
-        <div className="compile-chat-top">
-          <div><span>COMPILE</span><h1>Tell us your idea.</h1></div>
-          <button type="button" className="text-button" onClick={() => setSimpleView(false)}>Detailed editor <ArrowRight size={14} /></button>
+    const messages = project?.chat_messages ?? [];
+    return <div className="compile-canvas compile-canvas-start">
+      <div className="compile-canvas-inner">
+        <div className="compile-canvas-heading">
+          <h1>Compile your brief.</h1>
         </div>
-        <div className="compile-chat-thread" aria-live="polite">
-          {!report && <div className="chat-message assistant-message"><span className="chat-speaker">BriefReady</span><p>What are you building? Write it in your own words.</p></div>}
-          {report && !dirty && (
-            <div className="chat-message assistant-message">
-              <span className="chat-speaker">{report.engine === "llm" ? "AI review" : "Brief check"}</span>
-              <p>{report.diagnostics.length ? `I found ${report.diagnostics.length} ${report.diagnostics.length === 1 ? "thing" : "things"} to clarify.` : "Your brief looks clear so far."}</p>
-              {questions.slice(0, 1).map((item) => (
-                <div className="chat-question" key={item.question_id}>
-                  <strong>{item.question}</strong>
-                  <button type="button" onClick={() => { set({ selectedQuestion: item.question_id }); onMode("resolve"); }}>Answer this <ArrowRight size={14} /></button>
-                </div>
-              ))}
-              {questions.length > 1 && <small>+{questions.length - 1} more {questions.length === 2 ? "question" : "questions"} in Resolve</small>}
-              {!questions.length && report.diagnostics[0] && <p className="chat-followup">Next: {report.diagnostics[0].fix.instruction}</p>}
+        {project && <div className={"compile-history-reveal" + (showHistory ? " expanded" : "")} aria-hidden={!showHistory}><div className="compile-history-reveal-inner"><div className="compile-conversation compile-history" aria-live="polite">
+          {messages.length ? messages.map((message, index) => <div key={index} className={"compile-chat-row " + message.role}><span className="compile-chat-avatar" aria-hidden="true">{message.role === "user" ? "U" : <Bot size={14} strokeWidth={1.8} />}</span><div className="compile-chat-body"><div className="compile-chat-meta"><strong>{message.role === "user" ? "You" : "BriefReady"}</strong><time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time></div><p>{message.content}</p></div></div>) : project && <><div className="compile-chat-row user"><span className="compile-chat-avatar" aria-hidden="true">U</span><div className="compile-chat-body"><div className="compile-chat-meta"><strong>You</strong></div><p>{project.raw_brief}</p></div></div><div className="compile-chat-row assistant"><span className="compile-chat-avatar" aria-hidden="true"><Bot size={14} strokeWidth={1.8} /></span><div className="compile-chat-body"><div className="compile-chat-meta"><strong>BriefReady</strong></div><p>{queue?.items[0]?.question ?? "I saved your brief. What else should the product do?"}</p></div></div></>}
+          {busy && <div className="compile-chat-row assistant" role="status"><span className="compile-chat-avatar"><Bot size={14} strokeWidth={1.8} /></span><div className="compile-chat-body compile-chat-typing"><Loader2 size={15} className="spin" /> Reviewing your requirements…</div></div>}
+          <div ref={conversationEnd} />
+        </div></div></div>}
+        <form className="compile-prompt-card" onSubmit={sendChat}>
+          <label className="sr-only" htmlFor="compile-prompt-input">{project ? "Reply to BriefReady" : "Enter your project brief"}</label>
+          <textarea id="compile-prompt-input" value={chatInput} onChange={event => setChatInput(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } else if (event.key === "Escape") setChatInput(""); }} placeholder="Allow guest checkout. Login is mandatory for checkout." rows={2} maxLength={4000} disabled={busy} />
+          <div className="compile-prompt-actions"><span>esc clear · ↵ compile</span><button type="submit" aria-label={project ? "Send reply" : "Compile brief"} disabled={busy || chatInput.trim().length < (project ? 1 : 5)}>{busy ? <Loader2 size={16} className="spin" /> : <ArrowRight size={17} className="compile-send-arrow" />}</button></div>
+        </form>
+          <div className="compile-quick-prompts" role="group" aria-label="Quick compile prompts">{quickPrompts.map(item => <button type="button" key={item.label} onClick={() => setChatInput(item.prompt)}>{item.label}</button>)}</div>
+          <section className="compile-templates" aria-label="Pre-built website templates">
+            <div className="compile-templates-heading">
+              <span>START FROM A TEMPLATE</span>
+              <button type="button" onClick={() => setShowAllTemplates(value => !value)} aria-expanded={showAllTemplates}>
+                {showAllTemplates ? "Show fewer" : `Browse all ${templates.length}`} <ChevronDown size={12} />
+              </button>
             </div>
-          )}
-          {dirty && report && <div className="chat-message assistant-message"><span className="chat-speaker">BriefReady</span><p>Ready to check your changes?</p></div>}
-        </div>
-        <div className="compile-chat-composer">
-          <label htmlFor="simple-brief">Your project idea</label>
-          <textarea id="simple-brief" value={draft} onChange={(event) => set({ draft: event.target.value })} placeholder="I want to build an app where…" rows={5} maxLength={20000} disabled={busy} />
-          <div className="compile-chat-actions"><span>{draft.length ? `${draft.length} characters` : "No special format needed"}</span><button type="button" className="primary" onClick={onCompile} disabled={busy || draft.trim().length < 5}>{busy ? "Checking…" : report ? "Check again" : "Find gaps"} <ArrowRight size={15} /></button></div>
-        </div>
+            <div className="compile-template-grid">
+              {templates.slice(0, 4).map(item => {
+                const Icon = item.icon;
+                return <button type="button" key={item.title} className={chatInput === item.prompt ? "selected" : ""} onClick={() => setChatInput(item.prompt)}><span className="compile-template-icon"><Icon size={17} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span></button>;
+              })}
+            </div>
+            <div className={"compile-extra-templates" + (showAllTemplates ? " expanded" : "")} aria-hidden={!showAllTemplates}>
+              <div className="compile-extra-templates-inner">
+                <div className="compile-template-grid">
+                  {templates.slice(4).map(item => {
+                    const Icon = item.icon;
+                    return <button type="button" key={item.title} tabIndex={showAllTemplates ? 0 : -1} className={chatInput === item.prompt ? "selected" : ""} onClick={() => setChatInput(item.prompt)}><span className="compile-template-icon"><Icon size={17} /></span><span><strong>{item.title}</strong><small>{item.detail}</small></span></button>;
+                  })}
+                </div>
+              </div>
+            </div>
+          </section>
+        {project && <button type="button" className="compile-history-toggle" onClick={() => setShowHistory(value => !value)}>{showHistory ? "Hide conversation" : "View conversation"}</button>}
       </div>
-    );
+    </div>;
   }
   return (
     <div className="compile-grid ide-split">
@@ -2097,6 +2146,24 @@ export function App() {
     });
     if (p) setToast("Compiled and saved revision " + p.revision);
   };
+  const chat = async (message: string) => {
+    const saved = await run(async () => {
+      let next: Project;
+      if (project) {
+        try {
+          next = await api.chat(project.id, message, project.revision);
+        } catch (error) {
+          if (!(error instanceof ApiError) || error.status !== 404) throw error;
+          next = await api.compile(project.id, `${project.raw_brief}\n${message}`, project.revision);
+        }
+      } else {
+        next = await api.create(title.trim() || message.split(/[.!?\n]/)[0].slice(0, 60).trim() || "New project", message);
+      }
+      await hydrate(next);
+      return next;
+    });
+    if (!saved) throw new Error("Could not save the reply.");
+  };
   const switchMode = (m: Mode) => {
     if (m !== "compile" && m !== "projects" && dirty && project) {
       setError("Compile your source changes before opening this mode.");
@@ -2172,8 +2239,8 @@ export function App() {
           <div className="workspace-identity">
             <Logo />
           </div>
-          <nav className="mode-tabs" aria-label="Workspace modes">
-            {modes.map(({ id, label, icon: Icon }) => (
+          {mode !== "projects" && <nav className="mode-tabs" aria-label="Workspace modes">
+            {modes.filter(({ id }) => id !== "projects").map(({ id, label, icon: Icon }) => (
               <button
                 key={id}
                 type="button"
@@ -2184,7 +2251,7 @@ export function App() {
                 {label}
               </button>
             ))}
-          </nav>
+          </nav>}
           <div className="top-actions" />
         </header>
         <div className="app-boot-body">
@@ -2273,7 +2340,7 @@ export function App() {
           <span>Working…</span>
         </div>
       )}
-      <header className="topbar">
+      <header className={"topbar" + (mode === "projects" ? " projects-topbar" : "")}>
         <div className="workspace-identity">
           <Logo />
           <span className="identity-divider">/</span>
@@ -2295,8 +2362,8 @@ export function App() {
               : "Draft"}{" "}
           </button>
         </div>
-        <nav className="mode-tabs" aria-label="Workspace modes">
-          {modes.map(({ id, label, icon: Icon }) => (
+        {mode !== "projects" && <nav className="mode-tabs" aria-label="Workspace modes">
+          {modes.filter(({ id }) => id !== "projects").map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               className={mode === id ? "active" : ""}
@@ -2307,19 +2374,21 @@ export function App() {
               {label}
             </button>
           ))}
-        </nav>
+        </nav>}
         <div className="top-actions">
           <span className="top-readiness">
             {report ? report.readiness_score + "% readiness" : "Not compiled"}
           </span>
           <button
             className="primary top-compile"
-            disabled={
-              busy || draft.trim().length < 5
-            }
+            disabled={busy || (mode !== "compile" && draft.trim().length < 5)}
             onClick={() => {
-              set({ mode: "compile" });
-              void compile();
+              const prompt = mode === "compile" ? document.getElementById("compile-prompt-input") as HTMLTextAreaElement | null : null;
+              if (prompt?.form) prompt.form.requestSubmit();
+              else {
+                set({ mode: "compile" });
+                void compile();
+              }
             }}
           >
             <Zap size={13} />
@@ -2488,6 +2557,7 @@ export function App() {
           <CompileView
             busy={busy}
             onCompile={compile}
+            onChat={chat}
             title={title}
             setTitle={setTitle}
             onMode={switchMode}

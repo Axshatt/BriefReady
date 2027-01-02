@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import asyncio
 import json
 import logging
 import re
@@ -260,17 +261,20 @@ async def llm_draft(raw: str, settings: Settings) -> Draft:
             {"role": "user", "content": json.dumps({"brief": raw})},
         ],
         "response_format": {"type": "json_object"},
+        "max_tokens": 2048,
     }
     if settings.llm_base_url.rstrip("/") == "https://openrouter.ai/api/v1":
-        payload["reasoning"] = {"enabled": True}
-    async with httpx.AsyncClient(timeout=settings.llm_timeout) as client:
-        for index, key in enumerate(settings.llm_api_keys):
-            response = await client.post(settings.llm_base_url.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=payload)
-            if getattr(response, "status_code", None) in (401, 403) and index + 1 < len(settings.llm_api_keys):
-                continue
-            response.raise_for_status()
-            draft = Draft.model_validate_json(response.json()["choices"][0]["message"]["content"])
-            break
+        payload["reasoning"] = ({"max_tokens": 128} if (settings.llm_model or "").startswith("~recursive/flint-")
+                                else {"enabled": True})
+    async with asyncio.timeout(settings.llm_timeout):
+        async with httpx.AsyncClient(timeout=settings.llm_timeout) as client:
+            for index, key in enumerate(settings.llm_api_keys):
+                response = await client.post(settings.llm_base_url.rstrip("/") + "/chat/completions", headers={"Authorization": f"Bearer {key}"}, json=payload)
+                if getattr(response, "status_code", None) in (401, 403) and index + 1 < len(settings.llm_api_keys):
+                    continue
+                response.raise_for_status()
+                draft = Draft.model_validate_json(response.json()["choices"][0]["message"]["content"])
+                break
     if not draft.requirements or any(r.source_text not in raw for r in draft.requirements):
         raise ValueError("LLM requirements lacked source evidence")
     n = len(draft.requirements)
@@ -422,7 +426,7 @@ class RequirementEngine:
                 semantic = await llm_draft(raw, self.settings)
                 draft = merge_deterministic_checks(semantic, rules_draft(raw))
                 return materialize(draft, "llm", decisions, "Semantic AI analysis checked alongside deterministic compiler rules.")
-            except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError, ImportError) as exc:
+            except (httpx.HTTPError, ValidationError, ValueError, KeyError, IndexError, TypeError, ImportError, TimeoutError) as exc:
                 status = exc.response.status_code if isinstance(exc, httpx.HTTPStatusError) else None
                 log.warning("LLM analysis unavailable or invalid; using deterministic fallback (error_type=%s, provider_status=%s)", type(exc).__name__, status)
                 if status in (401, 403):

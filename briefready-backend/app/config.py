@@ -21,6 +21,7 @@ class Settings(BaseSettings):
     bcrypt_rounds: int = Field(default=12, ge=12, le=15)
     analysis_mode: Literal["rules", "hybrid"] = "rules"
     llm_api_key: SecretStr | None = None
+    openrouter_api_key: SecretStr | None = Field(default=None, validation_alias="OPENROUTER_API_KEY")
     llm_model: str | None = None
     llm_base_url: str = "https://api.openai.com/v1"
     llm_timeout: float = Field(default=30, gt=0, le=120)
@@ -50,7 +51,8 @@ class Settings(BaseSettings):
     @property
     def llm_api_keys(self) -> list[str]:
         configured = "".join(self.llm_api_key.get_secret_value().split()) if self.llm_api_key else ""
-        openrouter = "".join((os.environ.get("OPENROUTER_API_KEY") or "").split())
+        openrouter_value = os.environ.get("OPENROUTER_API_KEY") or (self.openrouter_api_key.get_secret_value() if self.openrouter_api_key else "")
+        openrouter = "".join(openrouter_value.split())
         if self.llm_base_url.rstrip("/") == "https://openrouter.ai/api/v1":
             return list(dict.fromkeys(key for key in (openrouter, configured) if key))
         return [configured] if configured else []

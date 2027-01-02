@@ -10,7 +10,8 @@ export interface Question {id:string;issue_id:string;prompt:string;rationale:str
 export interface Dependency {id:string;prerequisite_id:string;dependent_id:string;reason:string;confidence:'explicit'|'inferred'}
 export interface Decision {id:string;question_id:string;issue_id:string;question:string;answer:string;created_at:string;requirement_ids:string[];action:'record_only'|'source_fix';result:string}
 export interface Analysis {engine:'rules'|'llm';notice:string|null;requirements:Requirement[];issues:Issue[];questions:Question[];dependencies:Dependency[];decisions:Decision[];readiness_score:number;ready:boolean}
-export interface Project {id:string;title:string;raw_brief:string;revision:number;created_at:string;updated_at:string;analysis:Analysis}
+export interface ChatMessage {role:'user'|'assistant';content:string;created_at:string}
+export interface Project {id:string;title:string;raw_brief:string;revision:number;created_at:string;updated_at:string;analysis:Analysis;chat_messages?:ChatMessage[]}
 export interface ProjectSummary {id:string;title:string;revision:number;updated_at:string;readiness_score:number;ready:boolean}
 export interface SourceSpan {start_offset:number;end_offset:number;start_line:number;start_column:number;end_line:number;end_column:number;text:string}
 export interface SuggestedFix {action:string;instruction:string;question:string|null;options:string[];allowed_operations:('replace'|'append')[]}
